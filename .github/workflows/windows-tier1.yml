@@ -41,10 +41,11 @@ jobs:
         working-directory: src-tauri
         shell: pwsh
         run: |
+          cargo test --lib --no-run
+          $env:PATH = "$PWD\transcribe-libs;$env:PATH"
           cargo test --lib -- --nocapture post_process:: local_llm:: actions:: settings:: llm_client::
 
   build-windows-x64:
-    needs: rust-tests-windows
     runs-on: windows-latest
     steps:
       - name: Enable long paths (Windows)
@@ -109,5 +110,5 @@ jobs:
             src-tauri/target/x86_64-pc-windows-msvc/release/handy.exe
             src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
             src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/*.msi
-            src-tauri/target/x86_64-pc-windows-msvc/release/*.dll
+            src-tauri/transcribe-libs/*
           retention-days: 30
