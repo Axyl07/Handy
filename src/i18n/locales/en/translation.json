@@ -821,7 +821,7 @@
         "promptLabelPlaceholder": "Enter prompt name",
         "promptInstructions": "Prompt Instructions",
         "promptInstructionsPlaceholder": "Write the instructions to run after transcription. Example: Improve grammar and clarity for the following text: ${output}",
-        "promptTip": "Tip: Dictated speech is automatically passed inside <code>&lt;transcript&gt;...&lt;/transcript&gt;</code> (with optional <code>&lt;context&gt;</code> and <code>&lt;selected_text&gt;</code>).",
+        "promptTip": "Tip: Dictated speech is automatically passed inside <code>{{transcriptTag}}</code> (with optional <code>{{contextTag}}</code> and <code>{{selectedTag}}</code>).",
         "updatePrompt": "Update Prompt",
         "deletePrompt": "Delete Prompt",
         "createPrompt": "Create Prompt",

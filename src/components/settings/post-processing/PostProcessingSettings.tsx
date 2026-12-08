@@ -362,6 +362,11 @@ const PostProcessingSettingsPromptsComponent: React.FC = () => {
               <p className="text-xs text-ink-3">
                 <Trans
                   i18nKey="settings.postProcessing.prompts.promptTip"
+                  values={{
+                    transcriptTag: "<transcript>...</transcript>",
+                    contextTag: "<context>",
+                    selectedTag: "<selected_text>",
+                  }}
                   components={{ code: <code /> }}
                 />
               </p>
@@ -429,6 +434,11 @@ const PostProcessingSettingsPromptsComponent: React.FC = () => {
               <p className="text-xs text-ink-3">
                 <Trans
                   i18nKey="settings.postProcessing.prompts.promptTip"
+                  values={{
+                    transcriptTag: "<transcript>...</transcript>",
+                    contextTag: "<context>",
+                    selectedTag: "<selected_text>",
+                  }}
                   components={{ code: <code /> }}
                 />
               </p>
