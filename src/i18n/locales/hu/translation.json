@@ -25,7 +25,7 @@
     "customModelDescription": "Hivatalosan nem támogatott",
     "migration": {
       "title": "A modelljeidet frissíteni kell",
-      "description": "A Handy mostantól újabb típusú modellt használ. Töltsd le az új verziót, hogy továbbra is működjön az átírás. A régi verziók törlődnek.",
+      "description": "A Mandy mostantól újabb típusú modellt használ. Töltsd le az új verziót, hogy továbbra is működjön az átírás. A régi verziók törlődnek.",
       "replaces": "Ezt váltja fel: {{name}}",
       "oldFormat": "Régi formátum",
       "failed": "A letöltés sikertelen",
@@ -62,11 +62,11 @@
     "permissions": {
       "microphone": {
         "name": "Mikrofon",
-        "why": "Hogy a Handy hallja a hangodat. A hang ezen a számítógépen alakul szöveggé, és soha nem töltődik fel."
+        "why": "Hogy a Mandy hallja a hangodat. A hang ezen a számítógépen alakul szöveggé, és soha nem töltődik fel."
       },
       "accessibility": {
         "name": "Kisegítő lehetőségek",
-        "why": "Hogy a billentyűparancs minden alkalmazásban működjön, és a Handy oda írhassa a szöveget, ahol a kurzor van."
+        "why": "Hogy a billentyűparancs minden alkalmazásban működjön, és a Mandy oda írhassa a szöveget, ahol a kurzor van."
       },
       "errors": {
         "checkFailed": "Az engedélyek ellenőrzése sikertelen. Próbáld újra.",
@@ -96,11 +96,11 @@
       "title": "Beszélj gépelés helyett, bármelyik alkalmazásban",
       "subtitle": "Válaszd ki a nyelveket, amelyeken diktálni fogsz",
       "languagesLabel": "Nyelvek",
-      "noMatch": "Nincs találat erre: „{{query}}”. A Handy modelljei körülbelül 100 nyelvet ismernek; a többit a beállításokban találod.",
+      "noMatch": "Nincs találat erre: „{{query}}”. A Mandy modelljei körülbelül 100 nyelvet ismernek; a többit a beállításokban találod.",
       "appLanguage": "Az alkalmazás nyelve",
       "menusIn": "Menük nyelve: <b>{{language}}</b>",
       "chinese": {
-        "question": "Beszélt nyelveid: {{languages}}. Milyen írásjegyekkel írjon a Handy?",
+        "question": "Beszélt nyelveid: {{languages}}. Milyen írásjegyekkel írjon a Mandy?",
         "label": "Kínai írásjegyek",
         "zh-Hans": "Egyszerűsített",
         "zh-Hant": "Tajvani",
@@ -170,7 +170,7 @@
     },
     "try": {
       "title": "Próbáld ki!",
-      "subtitle": "A Handy ott van a sarokban, és végigvezet rajta",
+      "subtitle": "A Mandy ott van a sarokban, és végigvezet rajta",
       "noteLabel": "Jegyzet",
       "placeholder": "Új jegyzet",
       "hold": "Tartsd lenyomva: <keys/>, és beszélj.",
@@ -198,14 +198,14 @@
     },
     "done": {
       "title": "Minden kész",
-      "subMac": "A Handy mostantól a menüsorban van. Bármelyik alkalmazásban tartsd lenyomva vagy koppints: <keys/>, és beszélj.",
-      "subTray": "A Handy mostantól a tálcán van. Bármelyik alkalmazásban tartsd lenyomva vagy koppints: <keys/>, és beszélj.",
+      "subMac": "A Mandy mostantól a menüsorban van. Bármelyik alkalmazásban tartsd lenyomva vagy koppints: <keys/>, és beszélj.",
+      "subTray": "A Mandy mostantól a tálcán van. Bármelyik alkalmazásban tartsd lenyomva vagy koppints: <keys/>, és beszélj.",
       "hint": "Ezeket később módosíthatod a Beállításokban",
       "highFiveLabel": "Pacsi",
-      "atLogin": "A Handy indítása bejelentkezéskor",
+      "atLogin": "A Mandy indítása bejelentkezéskor",
       "finish": "Kész",
       "panel": {
-        "name": "Handy",
+        "name": "Mandy",
         "ready": "Kész",
         "languages": "Nyelvek",
         "model": "Beszédmodell",
@@ -330,7 +330,7 @@
     "general": {
       "title": "Általános",
       "shortcut": {
-        "title": "Handy billentyűparancsok",
+        "title": "Mandy billentyűparancsok",
         "description": "Állítsd be a billentyűparancsokat, amelyek elindítják a beszédfelvételt és az átírást",
         "loading": "Billentyűparancsok betöltése...",
         "none": "Nincs beállított billentyűparancs",
@@ -372,7 +372,7 @@
       },
       "preferredLanguages": {
         "title": "Előnyben részesített nyelvek",
-        "description": "A nyelvek, amelyeken beszélsz. A Handy ezek alapján ajánl modelleket.",
+        "description": "A nyelvek, amelyeken beszélsz. A Mandy ezek alapján ajánl modelleket.",
         "noMatch": "Nincs találat erre: „{{query}}”",
         "weak": "Ezt egyik modell sem ismeri fel még jól: {{languages}}."
       },
@@ -402,14 +402,14 @@
       "untestedNote": "Nem teszteltük őket a Handyvel. Lassabbak lehetnek, vagy több hibát véthetnek.",
       "untestedHidden_one": "Még {{count}} modell nincs diktálásra hangolva. Kereséssel megtalálod.",
       "untestedHidden_other": "Még {{count}} modell nincs diktálásra hangolva. Kereséssel megtalálod őket.",
-      "emptyYours": "Még nincs modell. Válassz egyet lent: letöltődik, majd a Handy használja.",
+      "emptyYours": "Még nincs modell. Válassz egyet lent: letöltődik, majd a Mandy használja.",
       "showMore": "Még {{count}} megjelenítése",
       "showFewer": "Kevesebb megjelenítése",
       "download": "Letöltés és használat",
       "downloadingThenUse": "{{percent}}% letöltve ({{total}}), utána átvált",
       "loading": "Betöltés…",
       "deleteAsk": "Törlöd ezt: {{name}}? {{size}} szabadul fel.",
-      "deleteAskActive": "Törlöd ezt: {{name}}? A Handy nem tud átírni, amíg másikat nem választasz.",
+      "deleteAskActive": "Törlöd ezt: {{name}}? A Mandy nem tud átírni, amíg másikat nem választasz.",
       "cancel": "Mégse",
       "deleteModel": "Törlés: {{name}}",
       "cancelDownload": "Letöltés leállítása: {{name}}",
@@ -497,16 +497,16 @@
       "startHidden": {
         "label": "Indítás rejtve",
         "description": "Indítás az ablak megnyitása nélkül.",
-        "needsTray": "Ehhez a tálcaikon szükséges. Nélküle az ablak bezárásakor a Handy kilép."
+        "needsTray": "Ehhez a tálcaikon szükséges. Nélküle az ablak bezárásakor a Mandy kilép."
       },
       "autostart": {
         "label": "Automatikus indítás",
-        "description": "A Handy automatikus indítása, amikor bejelentkezel a számítógépedre."
+        "description": "A Mandy automatikus indítása, amikor bejelentkezel a számítógépedre."
       },
       "showTrayIcon": {
         "label": "Tálcaikon megjelenítése",
-        "description": "A Handy ikon megjelenítése a tálcán. Ha ki van kapcsolva, az ablak bezárásakor a Handy kilép.",
-        "descriptionMacos": "A Handy ikon megjelenítése a menüsorban. Ha ki van kapcsolva, a Handy a Dockban marad."
+        "description": "A Mandy ikon megjelenítése a tálcán. Ha ki van kapcsolva, az ablak bezárásakor a Mandy kilép.",
+        "descriptionMacos": "A Mandy ikon megjelenítése a menüsorban. Ha ki van kapcsolva, a Mandy a Dockban marad."
       },
       "overlay": {
         "style": {
@@ -727,7 +727,7 @@
         "runtimeInstalledAt": "Installed llama-server at {{path}}",
         "models": {
           "title": "Local cleanup model",
-          "description": "Download a quantized GGUF model directly in Handy. Tuned for 8 GB VRAM GPUs alongside ASR.",
+          "description": "Download a quantized GGUF model directly in Mandy. Tuned for 8 GB VRAM GPUs alongside ASR.",
           "recommended": "Recommended",
           "sizeAndVram": "{{size}} · ~{{vram}} GB VRAM",
           "download": "Download",
@@ -881,7 +881,7 @@
       },
       "updateChecks": {
         "label": "Frissítések keresése",
-        "description": "A Handy új verzióinak automatikus keresése",
+        "description": "A Mandy új verzióinak automatikus keresése",
         "lockedDescription": "A rendszerkonfiguráció letiltotta (HANDY_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
@@ -1010,15 +1010,15 @@
       "title": "Névjegy",
       "version": {
         "title": "Verzió",
-        "description": "A Handy jelenlegi verziója"
+        "description": "A Mandy jelenlegi verziója"
       },
       "whatsNewUpdates": {
         "label": "Újdonságok megjelenítése",
-        "description": "A kiadási jegyzetek megjelenítése a Handy frissítései után"
+        "description": "A kiadási jegyzetek megjelenítése a Mandy frissítései után"
       },
       "appDataDirectory": {
         "title": "Alkalmazásadatok mappája",
-        "description": "A hely, ahol a Handy az adatait tárolja"
+        "description": "A hely, ahol a Mandy az adatait tárolja"
       },
       "sourceCode": {
         "title": "Forráskód",
@@ -1035,7 +1035,7 @@
         "ggml": {
           "title": "ggml",
           "description": "Nagy teljesítményű tenzorkönyvtár gépi tanulási modellek eszközön történő futtatásához",
-          "details": "A Handy helyi beszédfelismerése a transcribe.cpp-re és a ggml-re épül. Köszönet Georgi Gerganov és a közreműködők csodálatos munkájáért."
+          "details": "A Mandy helyi beszédfelismerése a transcribe.cpp-re és a ggml-re épül. Köszönet Georgi Gerganov és a közreműködők csodálatos munkájáért."
         }
       }
     }
@@ -1056,7 +1056,7 @@
     "portableUpdateBrowseButton": "GitHub Releases megnyitása"
   },
   "whatsNew": {
-    "title": "A Handy v{{version}} újdonságai"
+    "title": "A Mandy v{{version}} újdonságai"
   },
   "common": {
     "playbackPosition": "Lejátszási pozíció",
@@ -1083,7 +1083,7 @@
     "microphoneSilentTitle": "A mikrofon néma",
     "microphoneSilent": "A mikrofonod csak csendet küldött. Ellenőrizd, hogy nincs-e némítva, vagy válassz másik mikrofont a Beállításokban.",
     "recordingFailedTitle": "A felvétel indítása sikertelen",
-    "modelLoadFailed": "A Handy nem tudta betölteni ezt a modellt. Próbáld újra, vagy válassz másikat.",
+    "modelLoadFailed": "A Mandy nem tudta betölteni ezt a modellt. Próbáld újra, vagy válassz másikat.",
     "modelLoadFailedTitle": "A modell betöltése sikertelen",
     "noModelSelected": "Tölts le vagy válassz modellt a Beállítások > Modellek részben.",
     "noModelSelectedTitle": "Nincs kiválasztott modell",
@@ -1091,7 +1091,7 @@
     "pasteFailedTitle": "A szöveg beillesztése sikertelen",
     "pasteFailed": "A szöveget nem sikerült beilleszteni az aktív alkalmazásba.",
     "pasteBlockedElevatedTitle": "Rendszergazdai alkalmazásba nem lehet beilleszteni",
-    "pasteBlockedElevated": "Az aktív alkalmazás rendszergazdaként fut, ezért a Handy nem tud beilleszteni bele. Az átiratot az Előzményekből másolhatod ki.",
+    "pasteBlockedElevated": "Az aktív alkalmazás rendszergazdaként fut, ezért a Mandy nem tud beilleszteni bele. Az átiratot az Előzményekből másolhatod ki.",
     "postProcessFailedTitle": "Beillesztve utófeldolgozás nélkül",
     "postProcessFailed": "Az utófeldolgozás nem fejeződött be, ezért az eredeti átirat lett beillesztve.",
     "filePostProcessFailedTitle": "Átírva utófeldolgozás nélkül",
@@ -1108,11 +1108,11 @@
   },
   "appLanguage": {
     "title": "Az alkalmazás nyelve",
-    "description": "A Handy felületének nyelve"
+    "description": "A Mandy felületének nyelve"
   },
   "theme": {
     "title": "Az alkalmazás témája",
-    "description": "Válaszd ki, hogy a Handy kövesse a rendszer témáját, vagy maradjon világos vagy sötét",
+    "description": "Válaszd ki, hogy a Mandy kövesse a rendszer témáját, vagy maradjon világos vagy sötét",
     "options": {
       "system": "Rendszer",
       "light": "Világos",
