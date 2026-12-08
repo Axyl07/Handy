@@ -506,7 +506,7 @@ impl ShortcutAction for TranscribeAction {
         let binding_id = binding_id.to_string(); // Clone binding_id for the async task
         let session_id = RECORDING_SESSION.load(Ordering::SeqCst);
         let stop_settings = get_settings(app);
-        // Wispr Flow mode: when post-processing is enabled and primary-hotkey
+        // Auto-cleanup mode: when post-processing is enabled and primary-hotkey
         // cleanup is on, the main dictation shortcut runs Stage 2 automatically.
         let post_process = self.post_process
             || (stop_settings.post_process_enabled && stop_settings.post_process_primary_hotkey);

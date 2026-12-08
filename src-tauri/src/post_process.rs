@@ -199,7 +199,7 @@ pub fn apply_dictionary_mappings_fallback(text: &str, mappings: &[DictionaryMapp
         return text.to_string();
     }
 
-    // Apply longer spoken phrases first so "whisper flow pro" matches before "whisper flow".
+    // Apply longer spoken phrases first so "next js app" matches before "next js".
     active.sort_by(|a, b| b.0.len().cmp(&a.0.len()));
 
     let mut result = text.to_string();
@@ -668,8 +668,8 @@ mod tests {
         let mappings = vec![
             DictionaryMapping {
                 id: "1".into(),
-                spoken: "whisper flow".into(),
-                written: "Wispr Flow".into(),
+                spoken: "next js".into(),
+                written: "Next.js".into(),
             },
             DictionaryMapping {
                 id: "2".into(),
@@ -685,7 +685,7 @@ mod tests {
             "system prompt must be byte-identical for KV caching"
         );
         assert!(p1.contains("Preferred terms: Tauri, Qwen3, llama-server"));
-        assert!(p1.contains("\"whisper flow\" -> \"Wispr Flow\""));
+        assert!(p1.contains("\"next js\" -> \"Next.js\""));
     }
 
     #[test]
@@ -701,13 +701,13 @@ mod tests {
         let mappings = vec![
             DictionaryMapping {
                 id: "1".into(),
-                spoken: "whisper flow".into(),
-                written: "Wispr Flow".into(),
+                spoken: "next js".into(),
+                written: "Next.js".into(),
             },
             DictionaryMapping {
                 id: "2".into(),
-                spoken: "whisper flow pro".into(),
-                written: "Wispr Flow Pro".into(),
+                spoken: "next js app".into(),
+                written: "Next.js App".into(),
             },
             DictionaryMapping {
                 id: "3".into(),
@@ -717,10 +717,10 @@ mod tests {
         ];
 
         let out = apply_dictionary_mappings_fallback(
-            "Use Whisper Flow Pro and cube ctl instead of whisper flow.",
+            "Use Next JS App and cube ctl instead of next js.",
             &mappings,
         );
-        assert_eq!(out, "Use Wispr Flow Pro and kubectl instead of Wispr Flow.");
+        assert_eq!(out, "Use Next.js App and kubectl instead of Next.js.");
     }
 
     #[test]

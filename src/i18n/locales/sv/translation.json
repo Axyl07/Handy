@@ -633,7 +633,7 @@
       "hotkey": {
         "title": "Snabbkommando",
         "primaryCleanupTitle": "Always clean up primary dictation",
-        "primaryCleanupDescription": "Run Stage-2 LLM cleanup automatically on your main dictation hotkey (Wispr Flow style), regardless of which ASR model is active."
+        "primaryCleanupDescription": "Run Stage-2 LLM cleanup automatically on your main dictation hotkey, regardless of which ASR model is active."
       },
       "api": {
         "title": "API",
@@ -774,8 +774,8 @@
         "mappings": {
           "title": "Spoken-to-written mappings",
           "description": "Map misheard phrases to exact written forms. Injected into Stage-2 cleanup and applied as a deterministic fallback if Stage 2 is unavailable.",
-          "spokenPlaceholder": "Spoken (e.g. whisper flow)",
-          "writtenPlaceholder": "Written (e.g. Wispr Flow)",
+          "spokenPlaceholder": "Spoken (e.g. cube ctl)",
+          "writtenPlaceholder": "Written (e.g. kubectl)",
           "add": "Add",
           "remove": "Remove mapping for {{word}}",
           "empty": "No spoken-to-written mappings yet"
