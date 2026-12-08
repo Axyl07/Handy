@@ -955,7 +955,12 @@ mod tests {
     }
 
     fn run_post_process(settings: &AppSettings, transcription: &str) -> PostProcessOutcome {
-        tauri::async_runtime::block_on(post_process_transcription(settings, None, transcription))
+        tauri::async_runtime::block_on(post_process_transcription(
+            settings,
+            None,
+            transcription,
+            None,
+        ))
     }
 
     #[test]

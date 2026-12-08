@@ -11,7 +11,7 @@
 //! - Strict guardrails: password fields (`CurrentIsPassword`), privacy-denylisted apps
 //!   (password managers, incognito/InPrivate windows), and terminals (never sent Ctrl+C).
 
-use crate::settings::{AppCategory, AppStyleProfile, ContextConfig, ToneStyle};
+use crate::settings::{AppCategory, ContextConfig, ToneStyle};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::collections::HashMap;
@@ -318,25 +318,48 @@ pub fn classify_app(app_name: &str, window_title: &str) -> AppCategory {
     ) {
         if matches_any(
             &title,
-            &["gmail", "outlook", "mail -", "proton mail", "fastmail", "superhuman"],
+            &[
+                "gmail",
+                "outlook",
+                "mail -",
+                "proton mail",
+                "fastmail",
+                "superhuman",
+            ],
         ) {
             return AppCategory::Email;
         }
         if matches_any(
             &title,
-            &["slack", "discord", "whatsapp", "telegram", "teams", "messages"],
+            &[
+                "slack", "discord", "whatsapp", "telegram", "teams", "messages",
+            ],
         ) {
             return AppCategory::Chat;
         }
         if matches_any(
             &title,
-            &["google docs", "notion", "confluence", "coda", "dropbox paper", "overleaf"],
+            &[
+                "google docs",
+                "notion",
+                "confluence",
+                "coda",
+                "dropbox paper",
+                "overleaf",
+            ],
         ) {
             return AppCategory::Docs;
         }
         if matches_any(
             &title,
-            &["github", "gitlab", "bitbucket", "stackoverflow", "stack overflow", "localhost"],
+            &[
+                "github",
+                "gitlab",
+                "bitbucket",
+                "stackoverflow",
+                "stack overflow",
+                "localhost",
+            ],
         ) {
             return AppCategory::Code;
         }
@@ -436,7 +459,10 @@ pub fn format_user_message_with_context(
                 lines.push(format!("App: {}", ctx.app_name));
             }
             if !ctx.window_title.is_empty() {
-                lines.push(format!("Window: {}", truncate_chars(&ctx.window_title, MAX_WINDOW_TITLE_CHARS)));
+                lines.push(format!(
+                    "Window: {}",
+                    truncate_chars(&ctx.window_title, MAX_WINDOW_TITLE_CHARS)
+                ));
             }
             if ctx.resolved_tone != ToneStyle::Balanced || ctx.resolved_profile_name.is_some() {
                 let style_line = if let Some(name) = &ctx.resolved_profile_name {
@@ -649,9 +675,9 @@ fn capture_for_snapshot(
         let com_ok = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED).is_ok() };
         let _com_guard = ComGuard(com_ok);
 
-        if let Ok(automation) =
-            unsafe { CoCreateInstance::<_, IUIAutomation>(&CUIAutomation, None, CLSCTX_INPROC_SERVER) }
-        {
+        if let Ok(automation) = unsafe {
+            CoCreateInstance::<_, IUIAutomation>(&CUIAutomation, None, CLSCTX_INPROC_SERVER)
+        } {
             let started = Instant::now();
             let deadline = Duration::from_millis(UIA_BUDGET_MS);
 
@@ -685,8 +711,10 @@ fn capture_for_snapshot(
                                 }
                                 let joined = parts.join("\n");
                                 if !joined.trim().is_empty() {
-                                    selected_text =
-                                        Some(truncate_chars(joined.trim(), MAX_SELECTED_TEXT_CHARS));
+                                    selected_text = Some(truncate_chars(
+                                        joined.trim(),
+                                        MAX_SELECTED_TEXT_CHARS,
+                                    ));
                                 }
                             }
                         }
@@ -709,8 +737,9 @@ fn capture_for_snapshot(
                         && started.elapsed() < deadline
                     {
                         if let Ok(val_pattern) = unsafe {
-                            focused
-                                .GetCurrentPatternAs::<IUIAutomationValuePattern>(UIA_ValuePatternId)
+                            focused.GetCurrentPatternAs::<IUIAutomationValuePattern>(
+                                UIA_ValuePatternId,
+                            )
                         } {
                             if let Ok(bstr) = unsafe { val_pattern.CurrentValue() } {
                                 screen_context =
@@ -761,9 +790,7 @@ fn capture_for_snapshot(
                                                     let s = name.to_string();
                                                     let trimmed = s.trim();
                                                     if trimmed.len() >= 3
-                                                        && !collected
-                                                            .iter()
-                                                            .any(|c| c == trimmed)
+                                                        && !collected.iter().any(|c| c == trimmed)
                                                     {
                                                         collected.push(trimmed.to_string());
                                                     }
@@ -929,10 +956,14 @@ fn capture_for_snapshot(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::settings::AppStyleProfile;
 
     #[test]
     fn classifies_common_desktop_and_browser_apps() {
-        assert_eq!(classify_app("slack.exe", "general - Slack"), AppCategory::Chat);
+        assert_eq!(
+            classify_app("slack.exe", "general - Slack"),
+            AppCategory::Chat
+        );
         assert_eq!(classify_app("Discord.exe", "Server"), AppCategory::Chat);
         assert_eq!(classify_app("OUTLOOK.EXE", "Inbox"), AppCategory::Email);
         assert_eq!(

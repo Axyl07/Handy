@@ -306,10 +306,14 @@ pub async fn run_stage2(
         if matches!(cloud_outcome, PostProcessOutcome::Done(_)) {
             cloud_outcome
         } else if settings.context.cloud_to_local_fallback {
-            if let Some(local_provider) = settings.post_process_provider(LOCAL_LLM_PROVIDER_ID).cloned()
+            if let Some(local_provider) = settings
+                .post_process_provider(LOCAL_LLM_PROVIDER_ID)
+                .cloned()
             {
                 let local_available = match settings.local_llm.mode {
-                    LocalLlmMode::External => !settings.local_llm.external_base_url.trim().is_empty(),
+                    LocalLlmMode::External => {
+                        !settings.local_llm.external_base_url.trim().is_empty()
+                    }
                     LocalLlmMode::Managed => local_llm
                         .map(|mgr| {
                             mgr.resolve_server_binary(&settings.local_llm).is_some()
@@ -784,8 +788,9 @@ mod tests {
 
     #[test]
     fn cloud_provider_fails_over_offline_to_local_llm() {
-        let (local_url, captured) =
-            serve_capturing_request(r#"{"choices":[{"message":{"content":"Local offline rescue."}}]}"#);
+        let (local_url, captured) = serve_capturing_request(
+            r#"{"choices":[{"message":{"content":"Local offline rescue."}}]}"#,
+        );
 
         let mut settings = get_default_settings();
         settings.post_process_provider_id = "cerebras".to_string();

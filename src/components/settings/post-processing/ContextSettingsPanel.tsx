@@ -56,8 +56,7 @@ export const ContextSettingsPanel: React.FC = React.memo(() => {
     (settings?.post_process_provider_id ?? "local_llm") !== "local_llm";
 
   const [profileMatchDraft, setProfileMatchDraft] = useState("");
-  const [profileToneDraft, setProfileToneDraft] =
-    useState<ToneStyle>("casual");
+  const [profileToneDraft, setProfileToneDraft] = useState<ToneStyle>("casual");
   const [profileNoteDraft, setProfileNoteDraft] = useState("");
   const [denylistDraft, setDenylistDraft] = useState("");
 

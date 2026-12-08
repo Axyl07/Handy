@@ -10,7 +10,7 @@ use crate::settings::{
 };
 use anyhow::{anyhow, Context, Result};
 use futures_util::StreamExt;
-use log::{debug, error, info};
+use log::{debug, error, info, warn};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::collections::{HashMap, VecDeque};
@@ -1056,7 +1056,7 @@ impl LocalLlmManager {
 
         // Try GitHub REST API first; fall back to `nightly-tag.txt` (rate-limit-free
         // direct release download) if unauthenticated API quota (60 req/hr) is exhausted.
-        let selected_assets: Vec<GhAsset> = match client
+        let (release_tag, selected_assets): (String, Vec<GhAsset>) = match client
             .get("https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=10")
             .send()
             .await
@@ -1083,7 +1083,7 @@ impl LocalLlmManager {
                         backend
                     ));
                 }
-                picked
+                (release.tag_name, picked)
             }
             Err(api_err) => {
                 warn!(
@@ -1102,21 +1102,22 @@ impl LocalLlmManager {
                     .error_for_status()?
                     .text()
                     .await?;
-                let tag = tag_raw.trim();
+                let tag = tag_raw.trim().to_string();
                 if !tag.starts_with('b') || tag.contains(char::is_whitespace) {
                     return Err(anyhow!(
                         "Unexpected llama.cpp tag '{}' from nightly-tag.txt",
                         tag
                     ));
                 }
-                fallback_direct_runtime_assets(tag, &asset_matchers)
+                let assets = fallback_direct_runtime_assets(&tag, &asset_matchers)
                     .into_iter()
                     .map(|(name, url)| GhAsset {
                         name,
                         browser_download_url: url,
                         size: 0,
                     })
-                    .collect()
+                    .collect();
+                (tag, assets)
             }
         };
 
@@ -1189,7 +1190,7 @@ impl LocalLlmManager {
 
         info!(
             "Installed llama-server ({}) at {}",
-            release.tag_name,
+            release_tag,
             binary.display()
         );
         Ok(binary.to_string_lossy().to_string())
@@ -1361,9 +1362,8 @@ fn fallback_direct_runtime_assets(tag: &str, matchers: &[AssetMatcher]) -> Vec<(
             } else {
                 format!("llama-{tag}-bin-{suffix}")
             };
-            let url = format!(
-                "https://github.com/ggml-org/llama.cpp/releases/download/{tag}/{filename}"
-            );
+            let url =
+                format!("https://github.com/ggml-org/llama.cpp/releases/download/{tag}/{filename}");
             Some((filename, url))
         })
         .collect()
