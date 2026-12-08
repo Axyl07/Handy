@@ -1040,7 +1040,7 @@ impl LocalLlmManager {
             .connect_timeout(Duration::from_secs(15))
             .build()?;
 
-        #[derive(Deserialize)]
+        #[derive(Deserialize, Clone)]
         struct GhAsset {
             name: String,
             browser_download_url: String,
@@ -1052,32 +1052,73 @@ impl LocalLlmManager {
             assets: Vec<GhAsset>,
         }
 
-        let releases: Vec<GhRelease> = client
+        let asset_matchers = runtime_asset_matchers(backend);
+
+        // Try GitHub REST API first; fall back to `nightly-tag.txt` (rate-limit-free
+        // direct release download) if unauthenticated API quota (60 req/hr) is exhausted.
+        let selected_assets: Vec<GhAsset> = match client
             .get("https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=10")
             .send()
             .await
-            .context("Failed to fetch llama.cpp releases from GitHub")?
-            .error_for_status()?
-            .json()
-            .await
-            .context("Failed to parse llama.cpp releases JSON")?;
-
-        let release = releases
-            .into_iter()
-            .find(|r| r.tag_name.starts_with('b') && !r.assets.is_empty())
-            .ok_or_else(|| anyhow!("No binary llama.cpp release found on GitHub"))?;
-
-        let asset_matchers = runtime_asset_matchers(backend);
-        let selected_assets =
-            select_runtime_assets(&release.assets, &asset_matchers, |a| a.name.as_str());
-
-        if selected_assets.is_empty() {
-            return Err(anyhow!(
-                "No compatible llama-server archive found in release '{}' for this platform/backend ({:?})",
-                release.tag_name,
-                backend
-            ));
-        }
+            .and_then(|resp| resp.error_for_status())
+        {
+            Ok(resp) => {
+                let releases: Vec<GhRelease> = resp
+                    .json()
+                    .await
+                    .context("Failed to parse llama.cpp releases JSON")?;
+                let release = releases
+                    .into_iter()
+                    .find(|r| r.tag_name.starts_with('b') && !r.assets.is_empty())
+                    .ok_or_else(|| anyhow!("No binary llama.cpp release found on GitHub"))?;
+                let picked: Vec<GhAsset> =
+                    select_runtime_assets(&release.assets, &asset_matchers, |a| a.name.as_str())
+                        .into_iter()
+                        .cloned()
+                        .collect();
+                if picked.is_empty() {
+                    return Err(anyhow!(
+                        "No compatible llama-server archive found in release '{}' for this platform/backend ({:?})",
+                        release.tag_name,
+                        backend
+                    ));
+                }
+                picked
+            }
+            Err(api_err) => {
+                warn!(
+                    "GitHub releases API unavailable ({}); falling back to rate-limit-free nightly-tag.txt",
+                    api_err
+                );
+                let tag_raw = client
+                    .get("https://github.com/ggml-org/llama.cpp/releases/latest/download/nightly-tag.txt")
+                    .send()
+                    .await
+                    .with_context(|| {
+                        format!(
+                            "Failed to fetch llama.cpp releases from GitHub API ({api_err}) and fallback nightly-tag.txt"
+                        )
+                    })?
+                    .error_for_status()?
+                    .text()
+                    .await?;
+                let tag = tag_raw.trim();
+                if !tag.starts_with('b') || tag.contains(char::is_whitespace) {
+                    return Err(anyhow!(
+                        "Unexpected llama.cpp tag '{}' from nightly-tag.txt",
+                        tag
+                    ));
+                }
+                fallback_direct_runtime_assets(tag, &asset_matchers)
+                    .into_iter()
+                    .map(|(name, url)| GhAsset {
+                        name,
+                        browser_download_url: url,
+                        size: 0,
+                    })
+                    .collect()
+            }
+        };
 
         fs::create_dir_all(&self.runtime_dir)?;
 
@@ -1308,6 +1349,26 @@ fn select_runtime_assets<'a, T>(
     selected
 }
 
+/// Construct deterministic GitHub Release direct download URLs (not subject to the
+/// 60 req/hr unauthenticated `api.github.com` rate limit) from a `bXXXX` release tag.
+fn fallback_direct_runtime_assets(tag: &str, matchers: &[AssetMatcher]) -> Vec<(String, String)> {
+    matchers
+        .iter()
+        .filter_map(|m| {
+            let suffix = *m.contains.first()?;
+            let filename = if m.prefix == "cudart-llama" {
+                format!("cudart-llama-bin-{suffix}")
+            } else {
+                format!("llama-{tag}-bin-{suffix}")
+            };
+            let url = format!(
+                "https://github.com/ggml-org/llama.cpp/releases/download/{tag}/{filename}"
+            );
+            Some((filename, url))
+        })
+        .collect()
+}
+
 /// Asset matchers for downloading official `ggml-org/llama.cpp` prebuilt binaries.
 /// On Windows CUDA, returns BOTH the `llama-*-win-cuda-12.4-x64.zip` binary pack and the
 /// companion `cudart-llama-bin-win-cuda-12.4-x64.zip` runtime DLLs.
@@ -1507,6 +1568,34 @@ mod tests {
             vec![
                 &"llama-b13069-bin-win-cuda-12.4-x64.zip",
                 &"cudart-llama-bin-win-cuda-12.4-x64.zip",
+            ]
+        );
+    }
+
+    #[test]
+    fn fallback_direct_runtime_assets_builds_valid_urls() {
+        let matchers = vec![
+            AssetMatcher {
+                prefix: "llama-",
+                contains: &["win-cuda-12.4-x64.zip"],
+            },
+            AssetMatcher {
+                prefix: "cudart-llama",
+                contains: &["win-cuda-12.4-x64.zip"],
+            },
+        ];
+        let urls = fallback_direct_runtime_assets("b12977", &matchers);
+        assert_eq!(
+            urls,
+            vec![
+                (
+                    "llama-b12977-bin-win-cuda-12.4-x64.zip".to_string(),
+                    "https://github.com/ggml-org/llama.cpp/releases/download/b12977/llama-b12977-bin-win-cuda-12.4-x64.zip".to_string(),
+                ),
+                (
+                    "cudart-llama-bin-win-cuda-12.4-x64.zip".to_string(),
+                    "https://github.com/ggml-org/llama.cpp/releases/download/b12977/cudart-llama-bin-win-cuda-12.4-x64.zip".to_string(),
+                ),
             ]
         );
     }

@@ -231,7 +231,7 @@ pub async fn run_stage2(
         return PostProcessOutcome::Failed;
     };
 
-    if primary_provider.id == LOCAL_LLM_PROVIDER_ID {
+    let outcome = if primary_provider.id == LOCAL_LLM_PROVIDER_ID {
         let local_outcome = run_local_llm(
             settings,
             local_llm,
@@ -243,45 +243,51 @@ pub async fn run_stage2(
         .await;
 
         if matches!(local_outcome, PostProcessOutcome::Done(_)) {
-            return local_outcome;
-        }
-
-        // Local failed or timed out: try optional cloud fallback provider if configured.
-        if let Some(fallback_id) = settings
+            local_outcome
+        } else if let Some(fallback_provider) = settings
             .local_llm
             .fallback_provider_id
             .as_deref()
             .filter(|id| !id.trim().is_empty() && *id != LOCAL_LLM_PROVIDER_ID)
+            .and_then(|fallback_id| settings.post_process_provider(fallback_id).cloned())
         {
-            if let Some(fallback_provider) = settings.post_process_provider(fallback_id).cloned() {
-                info!(
-                    "Local LLM post-processing unavailable; failing over to cloud provider '{}'",
-                    fallback_provider.id
-                );
-                return run_remote_provider(
-                    settings,
-                    &fallback_provider,
-                    &system_prompt,
-                    &user_content,
-                    max_tokens,
-                    None,
-                )
-                .await;
-            }
+            // Local failed or timed out: try optional cloud fallback provider if configured.
+            info!(
+                "Local LLM post-processing unavailable; failing over to cloud provider '{}'",
+                fallback_provider.id
+            );
+            run_remote_provider(
+                settings,
+                &fallback_provider,
+                &system_prompt,
+                &user_content,
+                max_tokens,
+                None,
+            )
+            .await
+        } else {
+            local_outcome
         }
+    } else {
+        run_remote_provider(
+            settings,
+            &primary_provider,
+            &system_prompt,
+            &user_content,
+            max_tokens,
+            None,
+        )
+        .await
+    };
 
-        return local_outcome;
+    // Deterministic safety net: ensure explicit spoken -> written dictionary mappings
+    // always land with exact casing/spelling even if a small local model slips.
+    match outcome {
+        PostProcessOutcome::Done(text) => PostProcessOutcome::Done(
+            apply_dictionary_mappings_fallback(&text, request.dictionary_mappings),
+        ),
+        other => other,
     }
-
-    run_remote_provider(
-        settings,
-        &primary_provider,
-        &system_prompt,
-        &user_content,
-        max_tokens,
-        None,
-    )
-    .await
 }
 
 fn resolve_selected_prompt(settings: &AppSettings) -> Option<String> {
