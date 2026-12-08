@@ -74,7 +74,12 @@ pub fn strip_transcript_delimiters(s: &str) -> &str {
 pub fn sanitize_llm_output(raw: &str) -> String {
     let without_think = strip_think_block(raw);
     let without_tags = strip_transcript_delimiters(without_think);
-    strip_invisible_chars(without_tags).trim().to_string()
+    strip_invisible_chars(without_tags)
+        .trim()
+        .lines()
+        .map(str::trim_end)
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 pub fn is_blank_transcription(transcription: &str) -> bool {
