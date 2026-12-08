@@ -760,6 +760,54 @@
           "refreshModels": "Refresh models"
         }
       },
+      "context": {
+        "title": "Context & Smart Editing",
+        "activeWindow": {
+          "title": "Active window awareness",
+          "description": "Detect the active app and window title when you press your dictation hotkey to tailor tone and terminology."
+        },
+        "screenContext": {
+          "title": "On-screen context hints",
+          "description": "Read focused field and nearby visible text via Windows UI Automation so the model spells names and technical terms on your screen accurately. Password fields and denylisted apps are never read."
+        },
+        "commandMode": {
+          "title": "Selected-text edit mode",
+          "description": "When text is highlighted in the active app, treat your spoken words as an edit command (for example, 'make this shorter' or 'rewrite as bullets') to replace the selection in-place."
+        },
+        "clipboardFallback": {
+          "title": "Clipboard fallback for legacy apps",
+          "description": "Briefly probe the selection with Ctrl+C only if UI Automation cannot read highlighted text. Strictly disabled in terminals and denylisted apps."
+        },
+        "cloudToLocal": {
+          "title": "Offline fallback to local LLM",
+          "description": "When your cloud provider is unreachable or rate-limited, automatically fall back to your local llama-server model if installed."
+        },
+        "appProfiles": {
+          "title": "Automatic per-app tone profiles",
+          "description": "Match writing style to the active app: casual in chat (Slack, Discord, WhatsApp), formal in email and docs, and technical in IDEs and terminals."
+        },
+        "tones": {
+          "balanced": "Balanced",
+          "casual": "Casual",
+          "formal": "Formal",
+          "technical": "Technical"
+        },
+        "customProfiles": {
+          "title": "Custom app style rules",
+          "description": "Override the tone or add a short style note for any app name or window title substring.",
+          "matchPlaceholder": "App or title (e.g. slack, gmail, code.exe)",
+          "notePlaceholder": "Optional style note (e.g. keep replies under 2 sentences)",
+          "add": "Add",
+          "removeAria": "Remove style rule for {{name}}"
+        },
+        "privacyDenylist": {
+          "title": "Privacy denylist",
+          "description": "Never capture window titles, on-screen text, or selections when the active app or title matches any entry below.",
+          "placeholder": "Add app or window keyword (e.g. banking)",
+          "add": "Add",
+          "removeAria": "Remove {{entry}} from privacy denylist"
+        }
+      },
       "prompts": {
         "title": "Prompt",
         "selectedPrompt": {
@@ -773,7 +821,7 @@
         "promptLabelPlaceholder": "Enter prompt name",
         "promptInstructions": "Prompt Instructions",
         "promptInstructionsPlaceholder": "Write the instructions to run after transcription. Example: Improve grammar and clarity for the following text: ${output}",
-        "promptTip": "Tip: Use <code>${output}</code> to insert the transcribed text in your prompt.",
+        "promptTip": "Tip: Dictated speech is automatically passed inside <code>&lt;transcript&gt;...&lt;/transcript&gt;</code> (with optional <code>&lt;context&gt;</code> and <code>&lt;selected_text&gt;</code>).",
         "updatePrompt": "Update Prompt",
         "deletePrompt": "Delete Prompt",
         "createPrompt": "Create Prompt",

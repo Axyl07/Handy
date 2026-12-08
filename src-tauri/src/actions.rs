@@ -1,5 +1,6 @@
 use crate::audio_feedback::{play_feedback_sound, play_feedback_sound_blocking, SoundType};
 use crate::audio_toolkit::VadPolicy;
+use crate::context::{self, ContextCapture, SessionContextStore};
 use crate::managers::audio::{recording_notice_code, AudioRecordingManager};
 use crate::managers::history::HistoryManager;
 use crate::managers::local_llm::LocalLlmManager;
@@ -109,6 +110,10 @@ const POST_PROCESS_TIMEOUT: Duration = Duration::from_secs(60);
 /// doesn't reset the tray or hide the overlay of a newer one.
 static RECORDING_SESSION: AtomicU64 = AtomicU64::new(0);
 
+/// Holds Tier-2 desktop context snapshots keyed by `RECORDING_SESSION`.
+static SESSION_CONTEXT: Lazy<Arc<SessionContextStore>> =
+    Lazy::new(|| Arc::new(SessionContextStore::new()));
+
 /// Drop guard that finishes the transcription pipeline, including immediate
 /// model unloading on early exits.
 struct FinishGuard(AppHandle, Arc<TranscriptionManager>);
@@ -175,11 +180,13 @@ async fn post_process_transcription(
     settings: &AppSettings,
     local_llm: Option<&Arc<LocalLlmManager>>,
     transcription: &str,
+    captured_context: Option<&ContextCapture>,
 ) -> PostProcessOutcome {
     let request = PostProcessRequest {
         raw_transcript: transcription,
         custom_words: &settings.custom_words,
         dictionary_mappings: &settings.dictionary_mappings,
+        context: captured_context,
     };
     post_process::run_stage2(settings, local_llm, &request).await
 }
@@ -197,6 +204,7 @@ pub(crate) async fn process_transcription_output(
     fallback_transcription: &str,
     raw_for_llm: &str,
     post_process: bool,
+    captured_context: Option<&ContextCapture>,
 ) -> ProcessedTranscription {
     let settings = get_settings(app);
     let mut final_text = fallback_transcription.to_string();
@@ -211,7 +219,12 @@ pub(crate) async fn process_transcription_output(
         // A reply that's blank once cleaned is no better than none.
         let outcome = match tokio::time::timeout(
             POST_PROCESS_TIMEOUT,
-            post_process_transcription(&settings, local_llm.as_ref(), raw_for_llm),
+            post_process_transcription(
+                &settings,
+                local_llm.as_ref(),
+                raw_for_llm,
+                captured_context,
+            ),
         )
         .await
         {
@@ -259,6 +272,9 @@ impl ShortcutAction for TranscribeAction {
         let start_time = Instant::now();
         debug!("TranscribeAction::start called for binding: {}", binding_id);
 
+        // Snapshot foreground window handle synchronously (<0.2 ms) BEFORE overlay appears.
+        let fg_snapshot = context::capture_foreground_handle();
+
         // Load model in the background
         let tm = app.state::<Arc<TranscriptionManager>>();
         let rm = app.state::<Arc<AudioRecordingManager>>();
@@ -300,7 +316,7 @@ impl ShortcutAction for TranscribeAction {
         }
 
         let binding_id = binding_id.to_string();
-        RECORDING_SESSION.fetch_add(1, Ordering::SeqCst);
+        let session_id = RECORDING_SESSION.fetch_add(1, Ordering::SeqCst) + 1;
         let tray_started = Instant::now();
         set_tray_state(app, TrayIconState::Recording);
         let tray_elapsed = tray_started.elapsed();
@@ -308,6 +324,14 @@ impl ShortcutAction for TranscribeAction {
         // Get the microphone mode to determine audio feedback timing
         let plan_started = Instant::now();
         let settings = get_settings(app);
+        // Kick off Tier-2 active-window, UIA screen context, and selection capture off-thread.
+        context::spawn_session_capture(
+            Arc::clone(&SESSION_CONTEXT),
+            session_id,
+            fg_snapshot,
+            settings.context.clone(),
+            app.clone(),
+        );
         let is_always_on = settings.always_on_microphone;
 
         let selected_model_info = app
@@ -480,6 +504,7 @@ impl ShortcutAction for TranscribeAction {
         play_feedback_sound(app, SoundType::Stop);
 
         let binding_id = binding_id.to_string(); // Clone binding_id for the async task
+        let session_id = RECORDING_SESSION.load(Ordering::SeqCst);
         let stop_settings = get_settings(app);
         // Wispr Flow mode: when post-processing is enabled and primary-hotkey
         // cleanup is on, the main dictation shortcut runs Stage 2 automatically.
@@ -592,12 +617,18 @@ impl ShortcutAction for TranscribeAction {
                             } else {
                                 raw_text.as_str()
                             };
+                            let captured_context = if post_process {
+                                SESSION_CONTEXT.take_session(session_id, Duration::from_millis(150))
+                            } else {
+                                None
+                            };
                             let Some(processed) = complete_unless_cancelled(
                                 process_transcription_output(
                                     &ah,
                                     &transcription,
                                     llm_input,
                                     post_process,
+                                    captured_context.as_ref(),
                                 ),
                                 || rm.was_cancelled_since(cancel_generation),
                             )

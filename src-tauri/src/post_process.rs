@@ -8,6 +8,7 @@
 
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 use crate::apple_intelligence;
+use crate::context::{self, ContextCapture};
 use crate::llm_client::{self, ChatCompletionOptions};
 use crate::managers::local_llm::LocalLlmManager;
 use crate::settings::{
@@ -23,12 +24,13 @@ use std::time::Duration;
 const TRANSCRIPTION_FIELD: &str = "transcription";
 
 /// ASR-agnostic input to Stage-2 post-processing.
-/// Designed so Tier 2 (active app context, tone profiles, Command Mode selection)
-/// can be added here without touching any ASR backend.
+/// Carries optional Tier-2 desktop context (active app, style profile, visible screen
+/// snippet, and selected text for Command/Edit Mode) without coupling to any ASR backend.
 pub struct PostProcessRequest<'a> {
     pub raw_transcript: &'a str,
     pub custom_words: &'a [String],
     pub dictionary_mappings: &'a [DictionaryMapping],
+    pub context: Option<&'a ContextCapture>,
 }
 
 /// Outcome of Stage-2 post-processing.
@@ -86,11 +88,23 @@ pub fn is_blank_transcription(transcription: &str) -> bool {
     transcription.trim().is_empty()
 }
 
-/// Compute a safe upper bound on output tokens relative to input length so a
-/// small 3B-4B model can never ramble or loop on short dictations.
-pub fn dynamic_max_tokens(raw_transcript: &str) -> u32 {
-    let word_count = raw_transcript.split_whitespace().count() as u32;
-    (word_count.saturating_mul(3).saturating_add(96)).clamp(128, 2048)
+/// Compute a safe upper bound on output tokens relative to input length (and
+/// optional selected text in Command/Edit Mode) so a small 3B-4B model can never
+/// ramble or loop on short dictations while still having room to rewrite long selections.
+pub fn dynamic_max_tokens(raw_transcript: &str, selected_text: Option<&str>) -> u32 {
+    let transcript_words = raw_transcript.split_whitespace().count() as u32;
+    let selected_words = selected_text
+        .map(|s| s.split_whitespace().count() as u32)
+        .unwrap_or(0);
+    let budget = if selected_words > 0 {
+        selected_words
+            .saturating_mul(3)
+            .saturating_add(transcript_words.saturating_mul(2))
+            .saturating_add(128)
+    } else {
+        transcript_words.saturating_mul(3).saturating_add(96)
+    };
+    budget.clamp(128, 2048)
 }
 
 /// Build the static, KV-cacheable system prompt combining the user's prompt
@@ -228,8 +242,13 @@ pub async fn run_stage2(
         request.custom_words,
         request.dictionary_mappings,
     );
-    let user_content = build_user_transcript_message(request.raw_transcript);
-    let max_tokens = dynamic_max_tokens(request.raw_transcript);
+    let user_content =
+        context::format_user_message_with_context(request.raw_transcript, request.context);
+    let selected_text = request
+        .context
+        .filter(|c| !c.redacted_for_privacy)
+        .and_then(|c| c.selected_text.as_deref());
+    let max_tokens = dynamic_max_tokens(request.raw_transcript, selected_text);
 
     let Some(primary_provider) = settings.active_post_process_provider().cloned() else {
         debug!("Stage-2 post-processing failed: no active provider selected");
@@ -274,7 +293,7 @@ pub async fn run_stage2(
             local_outcome
         }
     } else {
-        run_remote_provider(
+        let cloud_outcome = run_remote_provider(
             settings,
             &primary_provider,
             &system_prompt,
@@ -282,7 +301,45 @@ pub async fn run_stage2(
             max_tokens,
             None,
         )
-        .await
+        .await;
+
+        if matches!(cloud_outcome, PostProcessOutcome::Done(_)) {
+            cloud_outcome
+        } else if settings.context.cloud_to_local_fallback {
+            if let Some(local_provider) = settings.post_process_provider(LOCAL_LLM_PROVIDER_ID).cloned()
+            {
+                let local_available = match settings.local_llm.mode {
+                    LocalLlmMode::External => !settings.local_llm.external_base_url.trim().is_empty(),
+                    LocalLlmMode::Managed => local_llm
+                        .map(|mgr| {
+                            mgr.resolve_server_binary(&settings.local_llm).is_some()
+                                && mgr.resolve_model_path(&settings.local_llm).is_some()
+                        })
+                        .unwrap_or(false),
+                };
+                if local_available {
+                    info!(
+                        "Cloud provider '{}' unavailable; failing over offline to Local LLM",
+                        primary_provider.id
+                    );
+                    run_local_llm(
+                        settings,
+                        local_llm,
+                        &local_provider,
+                        &system_prompt,
+                        &user_content,
+                        max_tokens,
+                    )
+                    .await
+                } else {
+                    cloud_outcome
+                }
+            } else {
+                cloud_outcome
+            }
+        } else {
+            cloud_outcome
+        }
     };
 
     // Deterministic safety net: ensure explicit spoken -> written dictionary mappings
@@ -676,6 +733,7 @@ mod tests {
             raw_transcript: "um meet at 3 wait no 4 pm",
             custom_words: &["Qwen3".to_string()],
             dictionary_mappings: &[],
+            context: None,
         };
 
         let outcome = tauri::async_runtime::block_on(run_stage2(&settings, None, &req));
@@ -714,12 +772,61 @@ mod tests {
             raw_transcript: "um cloud test",
             custom_words: &[],
             dictionary_mappings: &[],
+            context: None,
         };
 
         let outcome = tauri::async_runtime::block_on(run_stage2(&settings, None, &req));
         assert_eq!(
             outcome,
             PostProcessOutcome::Done("Cloud cleaned.".to_string())
+        );
+    }
+
+    #[test]
+    fn cloud_provider_fails_over_offline_to_local_llm() {
+        let (local_url, captured) =
+            serve_capturing_request(r#"{"choices":[{"message":{"content":"Local offline rescue."}}]}"#);
+
+        let mut settings = get_default_settings();
+        settings.post_process_provider_id = "cerebras".to_string();
+        if let Some(cerebras) = settings.post_process_provider_mut("cerebras") {
+            cerebras.base_url = "http://127.0.0.1:1".to_string();
+        }
+        settings
+            .post_process_models
+            .insert("cerebras".to_string(), "llama-3.3-70b".to_string());
+        settings.context.cloud_to_local_fallback = true;
+        settings.local_llm.mode = LocalLlmMode::External;
+        settings.local_llm.external_base_url = local_url;
+        settings.local_llm.external_model = "qwen3-4b".to_string();
+
+        let ctx = ContextCapture {
+            app_name: "T3 Code (Nightly).exe".into(),
+            window_title: "Handy".into(),
+            screen_context: Some("Gemma 3 4B".into()),
+            ..Default::default()
+        };
+        let req = PostProcessRequest {
+            raw_transcript: "test jama three",
+            custom_words: &[],
+            dictionary_mappings: &[],
+            context: Some(&ctx),
+        };
+
+        let outcome = tauri::async_runtime::block_on(run_stage2(&settings, None, &req));
+        assert_eq!(
+            outcome,
+            PostProcessOutcome::Done("Local offline rescue.".to_string())
+        );
+        let raw_http = captured.lock().unwrap().clone();
+        assert!(raw_http.contains("Gemma 3 4B"));
+    }
+
+    #[test]
+    fn sanitize_trims_trailing_markdown_spaces_per_line() {
+        assert_eq!(
+            sanitize_llm_output("1. First  \n2. Second  \n"),
+            "1. First\n2. Second"
         );
     }
 }

@@ -4,6 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import type {
   AppSettings as Settings,
   AudioDevice,
+  ContextConfig,
   DictionaryMapping,
   LocalLlmConfig,
   PostProcessApiFormat,
@@ -171,6 +172,7 @@ const settingUpdaters: {
   post_process_primary_hotkey: (value) =>
     commands.changePostProcessPrimaryHotkeySetting(value as boolean),
   local_llm: (value) => commands.updateLocalLlmConfig(value as LocalLlmConfig),
+  context: (value) => commands.updateContextConfig(value as ContextConfig),
   post_process_selected_prompt_id: (value) =>
     commands.setPostProcessSelectedPrompt(value as string),
   mute_while_recording: (value) =>

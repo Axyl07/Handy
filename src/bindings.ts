@@ -1124,6 +1124,22 @@ async updateDictionaryMappings(mappings: DictionaryMapping[]) : Promise<Result<n
     else return { status: "error", error: e  as any };
 }
 },
+async updateContextConfig(config: ContextConfig) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("update_context_config", { config }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async inspectActiveContext() : Promise<Result<ContextCapture, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("inspect_active_context") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 /**
  * Checks if the Mac is a laptop by detecting battery presence
  * 
@@ -1232,7 +1248,7 @@ selected_channel?: number | null; clamshell_microphone?: string | null; selected
  * Every language the person dictates in (codes, e.g. ["en", "zh"]),
  * picked during onboarding. Empty until then.
  */
-spoken_languages?: string[]; overlay_position?: OverlayPosition; debug_mode?: boolean; log_level?: LogLevel; custom_words?: string[]; dictionary_mappings?: DictionaryMapping[]; model_unload_timeout?: ModelUnloadTimeout; word_correction_threshold?: number; history_limit?: number; recording_retention_period?: RecordingRetentionPeriod; paste_method?: PasteMethod; clipboard_handling?: ClipboardHandling; auto_submit?: boolean; auto_submit_key?: AutoSubmitKey; post_process_enabled?: boolean; post_process_primary_hotkey?: boolean; local_llm?: LocalLlmConfig; post_process_provider_id?: string; post_process_providers?: PostProcessProvider[]; post_process_api_keys?: SecretMap; post_process_models?: Partial<{ [key in string]: string }>; post_process_prompts?: LLMPrompt[]; post_process_selected_prompt_id?: string | null; mute_while_recording?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
+spoken_languages?: string[]; overlay_position?: OverlayPosition; debug_mode?: boolean; log_level?: LogLevel; custom_words?: string[]; dictionary_mappings?: DictionaryMapping[]; model_unload_timeout?: ModelUnloadTimeout; word_correction_threshold?: number; history_limit?: number; recording_retention_period?: RecordingRetentionPeriod; paste_method?: PasteMethod; clipboard_handling?: ClipboardHandling; auto_submit?: boolean; auto_submit_key?: AutoSubmitKey; post_process_enabled?: boolean; post_process_primary_hotkey?: boolean; local_llm?: LocalLlmConfig; context?: ContextConfig; post_process_provider_id?: string; post_process_providers?: PostProcessProvider[]; post_process_api_keys?: SecretMap; post_process_models?: Partial<{ [key in string]: string }>; post_process_prompts?: LLMPrompt[]; post_process_selected_prompt_id?: string | null; mute_while_recording?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
 /**
  * Experimental, macOS only: move a Bluetooth headset (AirPods) to this
  * Mac while recording, so its microphone does not return silence while
@@ -1287,6 +1303,11 @@ export type LocalLlmServerState = "stopped" | "starting" | "ready" | "error"
 export type LocalLlmStatus = { mode: LocalLlmMode; state: LocalLlmServerState; runtime_installed: boolean; runtime_path: string | null; active_model_id: string | null; active_model_path: string | null; base_url: string; last_error: string | null }
 export type LocalLlmStatusEvent = { status: LocalLlmStatus }
 export type LocalLlmDownloadProgressEvent = { kind: string; id: string; downloaded_bytes: number; total_bytes: number; percentage: number; stage: string; done: boolean; error: string | null }
+export type AppCategory = "default" | "chat" | "email" | "docs" | "code" | "browser"
+export type ToneStyle = "balanced" | "casual" | "formal" | "technical"
+export type AppStyleProfile = { id: string; name: string; app_match: string; tone: ToneStyle; custom_instructions: string; enabled: boolean }
+export type ContextConfig = { active_window_enabled?: boolean; screen_context_enabled?: boolean; command_mode_enabled?: boolean; clipboard_selection_fallback?: boolean; app_profiles_enabled?: boolean; custom_profiles?: AppStyleProfile[]; privacy_denylist?: string[]; cloud_to_local_fallback?: boolean }
+export type ContextCapture = { app_name: string; window_title: string; category: AppCategory; resolved_tone: ToneStyle; resolved_profile_name: string | null; resolved_custom_instructions: string | null; screen_context: string | null; selected_text: string | null; redacted_for_privacy: boolean; is_terminal: boolean }
 export type AutoSubmitKey = "enter" | "ctrl_enter" | "cmd_enter"
 export type AutoUnavailableReason = 
 /**

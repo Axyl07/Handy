@@ -24,6 +24,7 @@ import { ShortcutInput } from "../ShortcutInput";
 import { useSettings } from "../../../hooks/useSettings";
 import { LocalLlmPanel } from "./LocalLlmPanel";
 import { PersonalDictionary } from "./PersonalDictionary";
+import { ContextSettingsPanel } from "./ContextSettingsPanel";
 
 const PostProcessingSettingsApiComponent: React.FC = () => {
   const { t } = useTranslation();
@@ -498,6 +499,10 @@ export const PostProcessingSettings: React.FC = () => {
 
       <SettingsGroup title={t("settings.postProcessing.api.title")}>
         <PostProcessingSettingsApi />
+      </SettingsGroup>
+
+      <SettingsGroup title={t("settings.postProcessing.context.title")}>
+        <ContextSettingsPanel />
       </SettingsGroup>
 
       <SettingsGroup title={t("settings.postProcessing.dictionary.title")}>

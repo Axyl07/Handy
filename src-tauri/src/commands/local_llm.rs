@@ -1,7 +1,8 @@
+use crate::context::{inspect_current_context, ContextCapture};
 use crate::managers::local_llm::{LocalLlmManager, LocalLlmModelInfo, LocalLlmStatus};
 use crate::settings::{
-    get_settings, write_settings, DictionaryMapping, LocalLlmConfig, LocalLlmRuntimeBackend,
-    LOCAL_LLM_PROVIDER_ID,
+    get_settings, write_settings, ContextConfig, DictionaryMapping, LocalLlmConfig,
+    LocalLlmRuntimeBackend, LOCAL_LLM_PROVIDER_ID,
 };
 use std::sync::Arc;
 use tauri::{AppHandle, State};
@@ -161,4 +162,44 @@ pub fn update_dictionary_mappings(
         .collect();
     write_settings(&app, settings);
     Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn update_context_config(app: AppHandle, config: ContextConfig) -> Result<(), String> {
+    let mut settings = get_settings(&app);
+    let mut cleaned = config;
+    cleaned.custom_profiles = cleaned
+        .custom_profiles
+        .into_iter()
+        .filter_map(|mut p| {
+            p.name = p.name.trim().to_string();
+            p.app_match = p.app_match.trim().to_string();
+            p.custom_instructions = p.custom_instructions.trim().to_string();
+            if p.app_match.is_empty() {
+                None
+            } else {
+                if p.name.is_empty() {
+                    p.name = p.app_match.clone();
+                }
+                Some(p)
+            }
+        })
+        .collect();
+    cleaned.privacy_denylist = cleaned
+        .privacy_denylist
+        .into_iter()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
+    settings.context = cleaned;
+    write_settings(&app, settings);
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn inspect_active_context(app: AppHandle) -> Result<ContextCapture, String> {
+    let settings = get_settings(&app);
+    Ok(inspect_current_context(&settings.context, Some(&app)))
 }

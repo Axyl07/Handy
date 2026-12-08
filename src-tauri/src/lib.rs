@@ -9,6 +9,7 @@ mod chinese_script;
 pub mod cli;
 mod clipboard;
 mod commands;
+pub mod context;
 pub mod engine_supervisor;
 mod helpers;
 mod input;
@@ -837,6 +838,8 @@ pub fn run(cli_args: CliArgs) {
             commands::local_llm::update_local_llm_config,
             commands::local_llm::change_post_process_primary_hotkey_setting,
             commands::local_llm::update_dictionary_mappings,
+            commands::local_llm::update_context_config,
+            commands::local_llm::inspect_active_context,
             helpers::clamshell::is_laptop,
             notices::get_active_notices,
             notices::dismiss_notice,
