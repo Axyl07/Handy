@@ -10,7 +10,7 @@ use crate::settings::{
 };
 use anyhow::{anyhow, Context, Result};
 use futures_util::StreamExt;
-use log::{debug, error, info, warn};
+use log::{debug, error, info};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::collections::{HashMap, VecDeque};

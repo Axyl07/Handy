@@ -8,10 +8,7 @@ use crate::managers::transcription::policy::{live_decode, LiveDecode, ModelTrait
 use crate::managers::transcription::StreamWorkKind;
 use crate::managers::transcription::{Transcription, TranscriptionManager};
 use crate::notices::{self, Notice, NoticeCode, NoticeSource};
-use crate::post_process::{
-    self, is_blank_transcription, strip_invisible_chars, strip_think_block, PostProcessOutcome,
-    PostProcessRequest,
-};
+use crate::post_process::{self, is_blank_transcription, PostProcessOutcome, PostProcessRequest};
 use crate::settings::{get_settings, AppSettings, OverlayStyle};
 use crate::shortcut;
 use crate::tray::{set_tray_state, TrayIconState};
@@ -876,9 +873,9 @@ pub static ACTION_MAP: Lazy<HashMap<String, Arc<dyn ShortcutAction>>> = Lazy::ne
 mod tests {
     use super::{
         complete_unless_cancelled, is_blank_transcription, non_blank_post_processed_text,
-        post_process_transcription, should_use_streaming_overlay, strip_invisible_chars,
-        strip_think_block, PostProcessOutcome,
+        post_process_transcription, should_use_streaming_overlay, PostProcessOutcome,
     };
+    use crate::post_process::{strip_invisible_chars, strip_think_block};
     use crate::settings::{get_default_settings, AppSettings, OverlayStyle};
     use std::future;
     use std::io::{Read, Write};
