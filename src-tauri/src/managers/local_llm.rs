@@ -1067,17 +1067,9 @@ impl LocalLlmManager {
             .find(|r| r.tag_name.starts_with('b') && !r.assets.is_empty())
             .ok_or_else(|| anyhow!("No binary llama.cpp release found on GitHub"))?;
 
-        let asset_patterns = runtime_asset_patterns(backend);
-        let mut selected_assets: Vec<&GhAsset> = Vec::new();
-        for pattern in asset_patterns {
-            if let Some(asset) = release.assets.iter().find(|a| {
-                pattern
-                    .iter()
-                    .all(|needle| a.name.to_lowercase().contains(needle))
-            }) {
-                selected_assets.push(asset);
-            }
-        }
+        let asset_matchers = runtime_asset_matchers(backend);
+        let selected_assets =
+            select_runtime_assets(&release.assets, &asset_matchers, |a| a.name.as_str());
 
         if selected_assets.is_empty() {
             return Err(anyhow!(
@@ -1287,43 +1279,100 @@ pub fn build_llama_server_args(model_path: &Path, cfg: &LocalLlmConfig) -> Vec<S
     args
 }
 
-/// Asset substring matchers for downloading official `ggml-org/llama.cpp` prebuilt binaries.
+#[derive(Clone, Copy)]
+struct AssetMatcher {
+    /// Required lowercase filename prefix (e.g. `"llama-"` vs `"cudart-llama"`),
+    /// so `cudart-llama-...` never shadows the main `llama-bXXXX-...` binary zip.
+    prefix: &'static str,
+    contains: &'static [&'static str],
+}
+
+impl AssetMatcher {
+    fn matches(&self, filename: &str) -> bool {
+        let lower = filename.to_lowercase();
+        lower.starts_with(self.prefix) && self.contains.iter().all(|needle| lower.contains(needle))
+    }
+}
+
+fn select_runtime_assets<'a, T>(
+    assets: &'a [T],
+    matchers: &[AssetMatcher],
+    name_of: impl Fn(&T) -> &str,
+) -> Vec<&'a T> {
+    let mut selected = Vec::new();
+    for matcher in matchers {
+        if let Some(asset) = assets.iter().find(|a| matcher.matches(name_of(a))) {
+            selected.push(asset);
+        }
+    }
+    selected
+}
+
+/// Asset matchers for downloading official `ggml-org/llama.cpp` prebuilt binaries.
 /// On Windows CUDA, returns BOTH the `llama-*-win-cuda-12.4-x64.zip` binary pack and the
 /// companion `cudart-llama-bin-win-cuda-12.4-x64.zip` runtime DLLs.
-fn runtime_asset_patterns(backend: LocalLlmRuntimeBackend) -> Vec<Vec<&'static str>> {
+fn runtime_asset_matchers(backend: LocalLlmRuntimeBackend) -> Vec<AssetMatcher> {
     #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
     {
         match backend {
             LocalLlmRuntimeBackend::Auto | LocalLlmRuntimeBackend::Cuda => vec![
-                vec!["llama-", "win-cuda-12.4-x64.zip"],
-                vec!["cudart-llama", "win-cuda-12.4-x64.zip"],
+                AssetMatcher {
+                    prefix: "llama-",
+                    contains: &["win-cuda-12.4-x64.zip"],
+                },
+                AssetMatcher {
+                    prefix: "cudart-llama",
+                    contains: &["win-cuda-12.4-x64.zip"],
+                },
             ],
-            LocalLlmRuntimeBackend::Vulkan => vec![vec!["llama-", "win-vulkan-x64.zip"]],
-            LocalLlmRuntimeBackend::Cpu => vec![vec!["llama-", "win-cpu-x64.zip"]],
+            LocalLlmRuntimeBackend::Vulkan => vec![AssetMatcher {
+                prefix: "llama-",
+                contains: &["win-vulkan-x64.zip"],
+            }],
+            LocalLlmRuntimeBackend::Cpu => vec![AssetMatcher {
+                prefix: "llama-",
+                contains: &["win-cpu-x64.zip"],
+            }],
         }
     }
     #[cfg(all(target_os = "windows", target_arch = "aarch64"))]
     {
         let _ = backend;
-        vec![vec!["llama-", "win-cpu-arm64.zip"]]
+        vec![AssetMatcher {
+            prefix: "llama-",
+            contains: &["win-cpu-arm64.zip"],
+        }]
     }
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
     {
         match backend {
             LocalLlmRuntimeBackend::Cuda => vec![
-                vec!["llama-", "ubuntu-cuda-12.8-x64.tar.gz"],
-                vec!["cudart-llama-", "ubuntu-cuda-12.8-x64.tar.gz"],
+                AssetMatcher {
+                    prefix: "llama-",
+                    contains: &["ubuntu-cuda-12.8-x64.tar.gz"],
+                },
+                AssetMatcher {
+                    prefix: "cudart-llama",
+                    contains: &["ubuntu-cuda-12.8-x64.tar.gz"],
+                },
             ],
-            LocalLlmRuntimeBackend::Auto | LocalLlmRuntimeBackend::Vulkan => {
-                vec![vec!["llama-", "ubuntu-vulkan-x64.tar.gz"]]
-            }
-            LocalLlmRuntimeBackend::Cpu => vec![vec!["llama-", "ubuntu-x64.tar.gz"]],
+            LocalLlmRuntimeBackend::Auto | LocalLlmRuntimeBackend::Vulkan => vec![AssetMatcher {
+                prefix: "llama-",
+                contains: &["ubuntu-vulkan-x64.tar.gz"],
+            }],
+            LocalLlmRuntimeBackend::Cpu => vec![AssetMatcher {
+                prefix: "llama-",
+                contains: &["ubuntu-x64.tar.gz"],
+            }],
         }
     }
     #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
     {
         let _ = backend;
-        vec![vec!["llama-", "macos-arm64"]]
+        vec![AssetMatcher {
+            prefix: "llama-",
+            contains: &["macos-arm64"],
+        }]
     }
     #[cfg(not(any(
         all(target_os = "windows", target_arch = "x86_64"),
@@ -1430,5 +1479,35 @@ mod tests {
     fn curated_catalog_has_default_model() {
         let spec = LocalLlmManager::curated_model_spec(crate::settings::LOCAL_LLM_DEFAULT_MODEL_ID);
         assert!(spec.is_some());
+    }
+
+    #[test]
+    fn cudart_asset_does_not_shadow_main_llama_binary_archive() {
+        // Mirrors GitHub's alphabetical asset ordering where `cudart-llama-*`
+        // appears before `llama-b*`.
+        let assets = vec![
+            "cudart-llama-bin-win-cuda-12.4-x64.zip",
+            "llama-b13069-bin-win-cpu-x64.zip",
+            "llama-b13069-bin-win-cuda-12.4-x64.zip",
+            "llama-b13069-bin-win-vulkan-x64.zip",
+        ];
+        let matchers = vec![
+            AssetMatcher {
+                prefix: "llama-",
+                contains: &["win-cuda-12.4-x64.zip"],
+            },
+            AssetMatcher {
+                prefix: "cudart-llama",
+                contains: &["win-cuda-12.4-x64.zip"],
+            },
+        ];
+        let picked = select_runtime_assets(&assets, &matchers, |a| a);
+        assert_eq!(
+            picked,
+            vec![
+                &"llama-b13069-bin-win-cuda-12.4-x64.zip",
+                &"cudart-llama-bin-win-cuda-12.4-x64.zip",
+            ]
+        );
     }
 }
