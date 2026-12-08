@@ -29,7 +29,7 @@ const DEFAULT_LOCAL_LLM_CONFIG: Required<LocalLlmConfig> = {
   port: 8178,
   ctx_size: 2048,
   gpu_layers: 99,
-  unload_timeout: "min_5",
+  unload_timeout: "min5" as ModelUnloadTimeout,
   request_timeout_secs: 8,
   fallback_provider_id: null,
   low_vram_kv_cache: true,
@@ -260,23 +260,23 @@ export const LocalLlmPanel: React.FC = React.memo(() => {
         label: t("settings.advanced.modelUnload.options.immediately"),
       },
       {
-        value: "min_2",
+        value: "min2",
         label: t("settings.advanced.modelUnload.options.min2"),
       },
       {
-        value: "min_5",
+        value: "min5",
         label: t("settings.advanced.modelUnload.options.min5"),
       },
       {
-        value: "min_10",
+        value: "min10",
         label: t("settings.advanced.modelUnload.options.min10"),
       },
       {
-        value: "min_15",
+        value: "min15",
         label: t("settings.advanced.modelUnload.options.min15"),
       },
       {
-        value: "hour_1",
+        value: "hour1",
         label: t("settings.advanced.modelUnload.options.hour1"),
       },
     ],
