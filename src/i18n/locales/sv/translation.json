@@ -631,7 +631,9 @@
     },
     "postProcessing": {
       "hotkey": {
-        "title": "Snabbkommando"
+        "title": "Snabbkommando",
+        "primaryCleanupTitle": "Always clean up primary dictation",
+        "primaryCleanupDescription": "Run Stage-2 LLM cleanup automatically on your main dictation hotkey (Wispr Flow style), regardless of which ASR model is active."
       },
       "api": {
         "title": "API",
@@ -690,6 +692,94 @@
         "cancel": "Avbryt",
         "selectToEdit": "Välj en prompt ovan för att visa och redigera dess detaljer.",
         "createFirst": "Klicka på 'Skapa ny prompt' ovan för att skapa din första prompt för efterbearbetning."
+      },
+      "localLlm": {
+        "mode": {
+          "title": "Server mode",
+          "description": "Manage a warm local llama-server automatically, or connect to an already-running OpenAI-compatible server such as Ollama.",
+          "managed": "Managed llama-server",
+          "external": "External local server"
+        },
+        "status": {
+          "ready": "Warm and ready",
+          "starting": "Loading model",
+          "stopped": "Unloaded",
+          "error": "Error"
+        },
+        "actions": {
+          "start": "Start",
+          "stop": "Unload",
+          "test": "Test"
+        },
+        "runtime": {
+          "title": "llama-server runtime",
+          "description": "Download the official llama.cpp server binary for your GPU so cleanup runs locally with low latency.",
+          "notInstalled": "Not installed",
+          "install": "Install llama-server",
+          "reinstall": "Reinstall",
+          "backends": {
+            "auto": "Auto (CUDA on Windows)",
+            "cuda": "CUDA 12.4",
+            "vulkan": "Vulkan",
+            "cpu": "CPU"
+          }
+        },
+        "runtimeInstalledAt": "Installed llama-server at {{path}}",
+        "models": {
+          "title": "Local cleanup model",
+          "description": "Download a quantized GGUF model directly in Handy. Tuned for 8 GB VRAM GPUs alongside ASR.",
+          "recommended": "Recommended",
+          "sizeAndVram": "{{size}} · ~{{vram}} GB VRAM",
+          "download": "Download",
+          "selected": "Active",
+          "use": "Use",
+          "delete": "Delete local model"
+        },
+        "unloadTimeout": {
+          "title": "Idle auto-unload",
+          "description": "Automatically stop llama-server after inactivity to return VRAM to other apps."
+        },
+        "lowVramKv": {
+          "title": "Low-VRAM KV cache",
+          "description": "Enable Flash Attention and Q8_0 KV-cache quantization to keep resident VRAM low on 8 GB GPUs."
+        },
+        "tuning": {
+          "title": "Runtime parameters",
+          "description": "Port, context window, GPU layer offload, and per-request failover timeout.",
+          "port": "Port",
+          "ctxSize": "Context",
+          "gpuLayers": "GPU layers",
+          "timeoutSecs": "Timeout (s)"
+        },
+        "overrides": {
+          "title": "Custom local paths",
+          "description": "Optional overrides to use your own GGUF model file or llama-server executable.",
+          "ggufPath": "Custom GGUF model path",
+          "binaryPath": "Custom llama-server binary path"
+        },
+        "external": {
+          "baseUrlTitle": "Server base URL",
+          "baseUrlDescription": "OpenAI-compatible base URL for an external llama-server, Ollama, or LM Studio instance.",
+          "modelTitle": "Model name",
+          "modelDescription": "Model identifier advertised by your external local server."
+        },
+        "fallback": {
+          "title": "Cloud fallback provider",
+          "description": "Optional remote provider used automatically if the local LLM is offline or times out."
+        },
+        "fallbackNone": "None (fall back to raw transcript)"
+      },
+      "dictionary": {
+        "title": "Personal dictionary",
+        "mappings": {
+          "title": "Spoken-to-written mappings",
+          "description": "Map misheard phrases to exact written forms. Injected into Stage-2 cleanup and applied as a deterministic fallback if Stage 2 is unavailable.",
+          "spokenPlaceholder": "Spoken (e.g. whisper flow)",
+          "writtenPlaceholder": "Written (e.g. Wispr Flow)",
+          "add": "Add",
+          "remove": "Remove mapping for {{word}}",
+          "empty": "No spoken-to-written mappings yet"
+        }
       }
     },
     "history": {
