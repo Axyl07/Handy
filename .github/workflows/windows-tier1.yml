@@ -42,7 +42,10 @@ jobs:
         shell: pwsh
         run: |
           cargo test --lib --no-run
-          $env:PATH = "$PWD\transcribe-libs;$env:PATH"
+          $dllDirs = @(Join-Path $PWD "transcribe-libs")
+          $dllDirs += Get-ChildItem -Path (Join-Path $PWD "target\debug\build") -Recurse -Filter "*.dll" -ErrorAction SilentlyContinue |
+            ForEach-Object { $_.DirectoryName } | Sort-Object -Unique
+          $env:PATH = ($dllDirs -join ";") + ";" + $env:PATH
           cargo test --lib -- --nocapture post_process:: local_llm:: actions:: settings:: llm_client::
 
   build-windows-x64:
