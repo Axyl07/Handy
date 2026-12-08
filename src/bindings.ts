@@ -1028,6 +1028,102 @@ async updateRecordingRetentionPeriod(period: string) : Promise<Result<null, stri
     else return { status: "error", error: e  as any };
 }
 },
+async getLocalLlmModels() : Promise<Result<LocalLlmModelInfo[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_local_llm_models") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async getLocalLlmStatus() : Promise<Result<LocalLlmStatus, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_local_llm_status") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async downloadLocalLlmModel(modelId: string) : Promise<Result<string, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("download_local_llm_model", { modelId }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async cancelLocalLlmDownload(id: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("cancel_local_llm_download", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async deleteLocalLlmModel(modelId: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("delete_local_llm_model", { modelId }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async installLocalLlmRuntime(backend: LocalLlmRuntimeBackend | null) : Promise<Result<string, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("install_local_llm_runtime", { backend }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async startLocalLlmServer() : Promise<Result<LocalLlmStatus, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("start_local_llm_server") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async stopLocalLlmServer() : Promise<Result<LocalLlmStatus, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("stop_local_llm_server") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async testLocalLlmConnection() : Promise<Result<string, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("test_local_llm_connection") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async updateLocalLlmConfig(config: LocalLlmConfig) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("update_local_llm_config", { config }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async changePostProcessPrimaryHotkeySetting(enabled: boolean) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_post_process_primary_hotkey_setting", { enabled }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async updateDictionaryMappings(mappings: DictionaryMapping[]) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("update_dictionary_mappings", { mappings }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 /**
  * Checks if the Mac is a laptop by detecting battery presence
  * 
@@ -1065,6 +1161,8 @@ async dismissOverlayNotice() : Promise<void> {
 
 export const events = __makeEvents__<{
 historyUpdatePayload: HistoryUpdatePayload,
+localLlmDownloadProgressEvent: LocalLlmDownloadProgressEvent,
+localLlmStatusEvent: LocalLlmStatusEvent,
 noticesChanged: NoticesChanged,
 recordingStateEvent: RecordingStateEvent,
 streamPhaseEvent: StreamPhaseEvent,
@@ -1073,6 +1171,8 @@ transcriptionCompleteEvent: TranscriptionCompleteEvent,
 transcriptionJob: TranscriptionJob
 }>({
 historyUpdatePayload: "history-update-payload",
+localLlmDownloadProgressEvent: "local-llm-download-progress-event",
+localLlmStatusEvent: "local-llm-status-event",
 noticesChanged: "notices-changed",
 recordingStateEvent: "recording-state-event",
 streamPhaseEvent: "stream-phase-event",
@@ -1132,7 +1232,7 @@ selected_channel?: number | null; clamshell_microphone?: string | null; selected
  * Every language the person dictates in (codes, e.g. ["en", "zh"]),
  * picked during onboarding. Empty until then.
  */
-spoken_languages?: string[]; overlay_position?: OverlayPosition; debug_mode?: boolean; log_level?: LogLevel; custom_words?: string[]; model_unload_timeout?: ModelUnloadTimeout; word_correction_threshold?: number; history_limit?: number; recording_retention_period?: RecordingRetentionPeriod; paste_method?: PasteMethod; clipboard_handling?: ClipboardHandling; auto_submit?: boolean; auto_submit_key?: AutoSubmitKey; post_process_enabled?: boolean; post_process_provider_id?: string; post_process_providers?: PostProcessProvider[]; post_process_api_keys?: SecretMap; post_process_models?: Partial<{ [key in string]: string }>; post_process_prompts?: LLMPrompt[]; post_process_selected_prompt_id?: string | null; mute_while_recording?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
+spoken_languages?: string[]; overlay_position?: OverlayPosition; debug_mode?: boolean; log_level?: LogLevel; custom_words?: string[]; dictionary_mappings?: DictionaryMapping[]; model_unload_timeout?: ModelUnloadTimeout; word_correction_threshold?: number; history_limit?: number; recording_retention_period?: RecordingRetentionPeriod; paste_method?: PasteMethod; clipboard_handling?: ClipboardHandling; auto_submit?: boolean; auto_submit_key?: AutoSubmitKey; post_process_enabled?: boolean; post_process_primary_hotkey?: boolean; local_llm?: LocalLlmConfig; post_process_provider_id?: string; post_process_providers?: PostProcessProvider[]; post_process_api_keys?: SecretMap; post_process_models?: Partial<{ [key in string]: string }>; post_process_prompts?: LLMPrompt[]; post_process_selected_prompt_id?: string | null; mute_while_recording?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
 /**
  * Experimental, macOS only: move a Bluetooth headset (AirPods) to this
  * Mac while recording, so its microphone does not return silence while
@@ -1178,6 +1278,15 @@ language_detection_window_secs?: number;
  */
 overlay_style?: OverlayStyle }
 export type AudioDevice = { index: string; name: string; is_default: boolean }
+export type DictionaryMapping = { id: string; spoken?: string; written: string }
+export type LocalLlmMode = "managed" | "external"
+export type LocalLlmRuntimeBackend = "auto" | "cuda" | "vulkan" | "cpu"
+export type LocalLlmConfig = { mode?: LocalLlmMode; selected_model_id?: string; custom_model_path?: string | null; server_binary_path?: string | null; runtime_backend?: LocalLlmRuntimeBackend; external_base_url?: string; external_model?: string; port?: number; ctx_size?: number; gpu_layers?: number; unload_timeout?: ModelUnloadTimeout; request_timeout_secs?: number; fallback_provider_id?: string | null; low_vram_kv_cache?: boolean }
+export type LocalLlmModelInfo = { id: string; name: string; description: string; repo_id: string; filename: string; size_bytes: number; vram_gb: number; recommended: boolean; supports_thinking: boolean; is_downloaded: boolean; is_downloading: boolean; partial_bytes: number; local_path: string | null }
+export type LocalLlmServerState = "stopped" | "starting" | "ready" | "error"
+export type LocalLlmStatus = { mode: LocalLlmMode; state: LocalLlmServerState; runtime_installed: boolean; runtime_path: string | null; active_model_id: string | null; active_model_path: string | null; base_url: string; last_error: string | null }
+export type LocalLlmStatusEvent = { status: LocalLlmStatus }
+export type LocalLlmDownloadProgressEvent = { kind: string; id: string; downloaded_bytes: number; total_bytes: number; percentage: number; stage: string; done: boolean; error: string | null }
 export type AutoSubmitKey = "enter" | "ctrl_enter" | "cmd_enter"
 export type AutoUnavailableReason = 
 /**

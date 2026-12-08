@@ -45,6 +45,7 @@ impl TranscriptionManager {
         if total == 0 {
             return Ok(Some(Transcription {
                 text: String::new(),
+                raw_text: String::new(),
                 language: None,
             }));
         }
@@ -106,20 +107,25 @@ impl TranscriptionManager {
 
         debug!("Transcribed {} chunks in the background", transcripts.len());
         let language = setup.spoken_language(agreed_language(&transcripts).as_deref());
-        let paragraphs: Vec<String> = transcripts
-            .into_iter()
-            .map(|t| {
-                let output_language = setup.output_language(&settings, t.language);
-                post_process_transcription_text(
-                    t.text,
-                    &settings,
-                    setup.custom_words_prompted(),
-                    &output_language,
-                    &setup.languages,
-                )
-            })
-            .filter(|p| !p.trim().is_empty())
-            .collect();
+        let mut paragraphs: Vec<String> = Vec::new();
+        let mut raw_paragraphs: Vec<String> = Vec::new();
+        for t in transcripts {
+            let output_language = setup.output_language(&settings, t.language);
+            let raw_p = prepare_raw_for_llm(&t.text, &settings, &output_language);
+            let cleaned_p = post_process_transcription_text(
+                t.text,
+                &settings,
+                setup.custom_words_prompted(),
+                &output_language,
+                &setup.languages,
+            );
+            if !cleaned_p.trim().is_empty() {
+                paragraphs.push(cleaned_p);
+            }
+            if !raw_p.trim().is_empty() {
+                raw_paragraphs.push(raw_p);
+            }
+        }
 
         let elapsed_secs = started.elapsed().as_secs_f64();
         let audio_secs = total as f64 / 16_000.0;
@@ -130,8 +136,15 @@ impl TranscriptionManager {
             elapsed_secs,
             real_time_factor(audio_secs, elapsed_secs)
         );
+        let text = paragraphs.join("\n\n");
+        let raw_text = if raw_paragraphs.is_empty() {
+            text.clone()
+        } else {
+            raw_paragraphs.join("\n\n")
+        };
         Ok(Some(Transcription {
-            text: paragraphs.join("\n\n"),
+            text,
+            raw_text,
             language: Some(language),
         }))
     }

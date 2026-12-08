@@ -315,20 +315,30 @@ impl TranscriptionJobManager {
             cancelled,
             percent: Cell::new(0),
         };
-        let Some(Transcription { text, language }) = tm.transcribe_in_chunks(samples, &control)?
+        let Some(Transcription {
+            text,
+            raw_text,
+            language,
+        }) = tm.transcribe_in_chunks(samples, &control)?
         else {
             return Ok(JobEnd::Cancelled);
         };
-        if text.is_empty() {
+        if text.is_empty() && raw_text.is_empty() {
             return Err(anyhow!("Recording contains no speech"));
         }
         if cancelled.load(Ordering::Acquire) {
             return Ok(JobEnd::Cancelled);
         }
 
+        let llm_input = if raw_text.is_empty() {
+            &text
+        } else {
+            &raw_text
+        };
         let processed = tauri::async_runtime::block_on(process_transcription_output(
             &self.app,
             &text,
+            llm_input,
             entry.post_process_requested,
         ));
         // Post-processing can take a while; a cancel during it still wins.

@@ -116,9 +116,30 @@ struct ChatCompletionRequest {
     messages: Vec<ChatMessage>,
     stream: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
+    temperature: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    max_tokens: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    cache_prompt: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    chat_template_kwargs: Option<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     response_format: Option<ResponseFormat>,
     #[serde(flatten)]
     reasoning: ReasoningParams,
+}
+
+/// Optional tuning knobs for Stage-2 dictation cleanup requests.
+#[derive(Debug, Clone, Default)]
+pub struct ChatCompletionOptions {
+    pub temperature: Option<f32>,
+    pub max_tokens: Option<u32>,
+    /// Passed to llama-server so the static system prompt + dictionary KV cache is reused.
+    pub cache_prompt: Option<bool>,
+    /// Passed to llama-server / Qwen3 endpoints (`{"enable_thinking": false}`).
+    pub disable_thinking_template: bool,
+    /// Per-request HTTP timeout override.
+    pub timeout: Option<Duration>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -145,6 +166,10 @@ const ANTHROPIC_MAX_TOKENS: u32 = 4096;
 struct AnthropicMessagesRequest {
     model: String,
     max_tokens: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    system: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    temperature: Option<f32>,
     messages: Vec<ChatMessage>,
 }
 
@@ -445,6 +470,44 @@ pub async fn send_chat_completion_with_schema(
     json_schema: Option<Value>,
     disable_reasoning: bool,
 ) -> Result<Option<String>, String> {
+    send_chat_completion_with_options(
+        provider,
+        api_key,
+        model,
+        user_content,
+        system_prompt,
+        json_schema,
+        disable_reasoning,
+        ChatCompletionOptions::default(),
+    )
+    .await
+}
+
+/// Send a chat completion request with full control over temperature, token ceiling,
+/// llama-server prompt caching, and thinking suppression.
+#[allow(clippy::too_many_arguments)]
+pub async fn send_chat_completion_with_options(
+    provider: &PostProcessProvider,
+    api_key: String,
+    model: &str,
+    user_content: String,
+    system_prompt: Option<String>,
+    json_schema: Option<Value>,
+    disable_reasoning: bool,
+    options: ChatCompletionOptions,
+) -> Result<Option<String>, String> {
+    if provider.api_format == PostProcessApiFormat::Anthropic {
+        return send_anthropic_message_with_options(
+            provider,
+            api_key,
+            model,
+            user_content,
+            system_prompt,
+            options,
+        )
+        .await;
+    }
+
     let base_url = provider.base_url.trim_end_matches('/');
     let url = format!("{}/chat/completions", base_url);
 
@@ -483,24 +546,39 @@ pub async fn send_chat_completion_with_schema(
     });
 
     let key = endpoint_key(provider, model);
-    let reasoning = if disable_reasoning && !is_known_rejected(&key) {
+    let known_rejected = is_known_rejected(&key);
+    let reasoning = if disable_reasoning && !known_rejected {
         reasoning_disable_params(provider)
     } else {
         ReasoningParams::default()
+    };
+    let chat_template_kwargs = if options.disable_thinking_template && !known_rejected {
+        Some(serde_json::json!({ "enable_thinking": false }))
+    } else {
+        None
     };
 
     let mut request_body = ChatCompletionRequest {
         model: model.to_string(),
         messages,
         stream: false,
+        temperature: options.temperature,
+        max_tokens: options.max_tokens,
+        cache_prompt: options.cache_prompt,
+        chat_template_kwargs,
         response_format,
         reasoning,
     };
 
-    let mut response = client
-        .post(&url)
-        .json(&request_body)
-        .send()
+    let send_once = |body: &ChatCompletionRequest| {
+        let mut req = client.post(&url).json(body);
+        if let Some(timeout) = options.timeout {
+            req = req.timeout(timeout);
+        }
+        req.send()
+    };
+
+    let mut response = send_once(&request_body)
         .await
         .map_err(|e| report_reqwest_error("HTTP request failed", &e))?;
     let mut status = response.status();
@@ -511,25 +589,25 @@ pub async fn send_chat_completion_with_schema(
         sanitized_url(response.url())
     );
 
-    // A 400/422 on a request carrying reasoning-disable fields is almost always
-    // the endpoint rejecting those fields — retry once without them.
-    if !status.is_success()
-        && matches!(status.as_u16(), 400 | 422)
-        && !request_body.reasoning.is_empty()
-    {
+    // A 400/422 on a request carrying reasoning-disable or llama-server extension
+    // fields is almost always the endpoint rejecting those fields — retry once
+    // without them and remember the rejection per (base_url, model).
+    let has_optional_extensions = !request_body.reasoning.is_empty()
+        || request_body.chat_template_kwargs.is_some()
+        || request_body.cache_prompt.is_some();
+    if !status.is_success() && matches!(status.as_u16(), 400 | 422) && has_optional_extensions {
         let error_text = response.text().await.unwrap_or_else(|e| {
             report_reqwest_error("Failed to read reasoning rejection response", &e)
         });
         info!(
-            "Endpoint rejected request with reasoning disabled (status {}): {}. Retrying without reasoning fields",
+            "Endpoint rejected request with optional/reasoning fields (status {}): {}. Retrying without them",
             status, error_text
         );
 
         request_body.reasoning = ReasoningParams::default();
-        response = client
-            .post(&url)
-            .json(&request_body)
-            .send()
+        request_body.chat_template_kwargs = None;
+        request_body.cache_prompt = None;
+        response = send_once(&request_body)
             .await
             .map_err(|e| report_reqwest_error("HTTP retry failed", &e))?;
         status = response.status();
@@ -542,7 +620,7 @@ pub async fn send_chat_completion_with_schema(
 
         if status.is_success() {
             info!(
-                "Retry without reasoning fields succeeded; '{}' (model '{}') will skip them from now on",
+                "Retry without optional/reasoning fields succeeded; '{}' (model '{}') will skip them from now on",
                 sanitized_url_for_log(base_url), model
             );
             remember_rejection(key);
@@ -590,6 +668,25 @@ async fn send_anthropic_message(
     model: &str,
     prompt: String,
 ) -> Result<Option<String>, String> {
+    send_anthropic_message_with_options(
+        provider,
+        api_key,
+        model,
+        prompt,
+        None,
+        ChatCompletionOptions::default(),
+    )
+    .await
+}
+
+async fn send_anthropic_message_with_options(
+    provider: &PostProcessProvider,
+    api_key: String,
+    model: &str,
+    user_content: String,
+    system_prompt: Option<String>,
+    options: ChatCompletionOptions,
+) -> Result<Option<String>, String> {
     let url = format!("{}/messages", provider.base_url.trim_end_matches('/'));
 
     debug!(
@@ -597,18 +694,24 @@ async fn send_anthropic_message(
         sanitized_url_for_log(&url)
     );
 
+    let max_tokens = options.max_tokens.unwrap_or(ANTHROPIC_MAX_TOKENS);
     let request_body = AnthropicMessagesRequest {
         model: model.to_string(),
-        max_tokens: ANTHROPIC_MAX_TOKENS,
+        max_tokens,
+        system: system_prompt,
+        temperature: options.temperature,
         messages: vec![ChatMessage {
             role: "user".to_string(),
-            content: prompt,
+            content: user_content,
         }],
     };
 
-    let response = create_client(provider, &api_key)?
-        .post(&url)
-        .json(&request_body)
+    let client = create_client(provider, &api_key)?;
+    let mut req = client.post(&url).json(&request_body);
+    if let Some(timeout) = options.timeout {
+        req = req.timeout(timeout);
+    }
+    let response = req
         .send()
         .await
         .map_err(|e| report_reqwest_error("HTTP request failed", &e))?;
@@ -768,6 +871,10 @@ mod tests {
                 content: "hi".to_string(),
             }],
             stream: false,
+            temperature: None,
+            max_tokens: None,
+            cache_prompt: None,
+            chat_template_kwargs: None,
             response_format: None,
             reasoning,
         };

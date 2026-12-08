@@ -1012,6 +1012,7 @@ impl TranscriptionManager {
             self.maybe_unload_immediately("empty audio");
             return Ok(Transcription {
                 text: String::new(),
+                raw_text: String::new(),
                 language: None,
             });
         }
@@ -1024,7 +1025,7 @@ impl TranscriptionManager {
         let language = outcome
             .setup
             .spoken_language(outcome.model_detected_language.as_deref());
-        let final_result = finish_text(outcome, &settings);
+        let (final_result, raw_for_llm) = finish_text(outcome, &settings);
 
         let translation_note = if settings.translate_to_english {
             " (translated)"
@@ -1055,6 +1056,7 @@ impl TranscriptionManager {
 
         Ok(Transcription {
             text: final_result,
+            raw_text: raw_for_llm,
             language: Some(language),
         })
     }
@@ -1243,7 +1245,13 @@ struct BatchContext {
 
 /// A finished transcription.
 pub struct Transcription {
+    /// Deterministic Stage-1 cleaned text (filler removal, fuzzy custom words,
+    /// deterministic dictionary mappings). Used when Stage-2 LLM is disabled or fails.
     pub text: String,
+    /// Unfiltered ASR transcript (Chinese script normalized + trimmed, but without
+    /// regex filler deletion or Soundex fuzzy word replacement) so Stage-2 LLMs
+    /// see natural speech and self-corrections cleanly.
+    pub raw_text: String,
     /// The language it ran in and how that was chosen; `None` when there was
     /// no audio to run.
     pub language: Option<LanguageDecision>,
@@ -1258,9 +1266,8 @@ struct RunOutcome {
     model_detected_language: Option<String>,
 }
 
-/// One transcription's final text: its output language resolved, then
-/// post-processed.
-fn finish_text(outcome: RunOutcome, settings: &AppSettings) -> String {
+/// One transcription's final text: returns `(deterministic_cleaned, raw_for_llm)`.
+fn finish_text(outcome: RunOutcome, settings: &AppSettings) -> (String, String) {
     let RunOutcome {
         setup,
         text,
@@ -1268,14 +1275,37 @@ fn finish_text(outcome: RunOutcome, settings: &AppSettings) -> String {
     } = outcome;
     let output_language = setup.output_language(settings, model_detected_language);
     debug!("Output language evidence: {:?}", output_language);
+
+    let raw_for_llm = prepare_raw_for_llm(&text, settings, &output_language);
     // Skip fuzzy correction if the model already got the custom words.
-    post_process_transcription_text(
+    let deterministic = post_process_transcription_text(
         text,
         settings,
         setup.custom_words_prompted(),
         &output_language,
         &setup.languages,
-    )
+    );
+    (deterministic, raw_for_llm)
+}
+
+/// Prepare raw ASR output for Stage-2 LLM cleanup: apply Chinese script conversion
+/// if configured and trim whitespace, without running blind regex filler deletion
+/// or Soundex word replacement that can corrupt self-corrections.
+fn prepare_raw_for_llm(
+    raw: &str,
+    settings: &AppSettings,
+    output_language: &OutputLanguageEvidence,
+) -> String {
+    let converted = match chinese_variety_for_text(raw, output_language) {
+        Some(variety) => convert_chinese_script(raw, variety, settings.chinese_script),
+        None => raw.to_string(),
+    };
+    let trimmed = converted.trim().to_string();
+    if trimmed.chars().any(char::is_alphanumeric) {
+        trimmed
+    } else {
+        String::new()
+    }
 }
 
 /// How every run of one transcription (each chunk, or a whole clip) is
@@ -1374,11 +1404,12 @@ fn run_setup(info: &LoadedInfo, settings: &AppSettings, language: LanguageDecisi
         language
     };
 
+    let vocab_terms = settings.all_canonical_vocabulary();
     let run_options = RunOptions {
         task: run_plan.task,
         language: run_plan.language,
         target_language: run_plan.target_language,
-        vocabulary: vocabulary_for_model(info.supports_vocabulary, &settings.custom_words),
+        vocabulary: vocabulary_for_model(info.supports_vocabulary, &vocab_terms),
         ..Default::default()
     };
 
@@ -1721,14 +1752,16 @@ fn post_process_transcription_text(
             None => raw,
         };
 
-        let corrected = if !settings.custom_words.is_empty() && !custom_words_already_prompted {
-            apply_custom_words(
-                &raw,
-                &settings.custom_words,
-                settings.word_correction_threshold,
-            )
+        let mapped = crate::post_process::apply_dictionary_mappings_fallback(
+            &raw,
+            &settings.dictionary_mappings,
+        );
+
+        let all_canonical = settings.all_canonical_vocabulary();
+        let corrected = if !all_canonical.is_empty() && !custom_words_already_prompted {
+            apply_custom_words(&mapped, &all_canonical, settings.word_correction_threshold)
         } else {
-            raw
+            mapped
         };
 
         let without_fillers = remove_filler_words(

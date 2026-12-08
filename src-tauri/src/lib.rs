@@ -21,6 +21,7 @@ mod notices;
 mod overlay;
 mod paste_tx;
 pub mod portable;
+pub mod post_process;
 #[cfg(target_os = "linux")]
 mod primary_selection;
 mod secure_input;
@@ -48,6 +49,7 @@ pub use utils::{disable_gamescope_wsi_layer, gamescope_wsi_disabled_by_handy};
 use env_filter::Builder as EnvFilterBuilder;
 use managers::audio::AudioRecordingManager;
 use managers::history::HistoryManager;
+use managers::local_llm::LocalLlmManager;
 use managers::model::ModelManager;
 use managers::transcription::TranscriptionManager;
 use managers::transcription_jobs::TranscriptionJobManager;
@@ -213,12 +215,15 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     );
     let history_manager =
         Arc::new(HistoryManager::new(app_handle).expect("Failed to initialize history manager"));
+    let local_llm_manager =
+        LocalLlmManager::new(app_handle).expect("Failed to initialize local LLM manager");
 
     // Add managers to Tauri's managed state
     app_handle.manage(recording_manager.clone());
     app_handle.manage(model_manager.clone());
     app_handle.manage(transcription_manager.clone());
     app_handle.manage(history_manager.clone());
+    app_handle.manage(local_llm_manager);
     app_handle.manage(tray::TrayState::new());
     app_handle.manage(TranscriptionJobManager::new(app_handle));
 
@@ -820,6 +825,18 @@ pub fn run(cli_args: CliArgs) {
             commands::history::transcribe_file,
             commands::history::update_history_limit,
             commands::history::update_recording_retention_period,
+            commands::local_llm::get_local_llm_models,
+            commands::local_llm::get_local_llm_status,
+            commands::local_llm::download_local_llm_model,
+            commands::local_llm::cancel_local_llm_download,
+            commands::local_llm::delete_local_llm_model,
+            commands::local_llm::install_local_llm_runtime,
+            commands::local_llm::start_local_llm_server,
+            commands::local_llm::stop_local_llm_server,
+            commands::local_llm::test_local_llm_connection,
+            commands::local_llm::update_local_llm_config,
+            commands::local_llm::change_post_process_primary_hotkey_setting,
+            commands::local_llm::update_dictionary_mappings,
             helpers::clamshell::is_laptop,
             notices::get_active_notices,
             notices::dismiss_notice,
@@ -827,6 +844,8 @@ pub fn run(cli_args: CliArgs) {
         ])
         .events(collect_events![
             managers::history::HistoryUpdatePayload,
+            managers::local_llm::LocalLlmStatusEvent,
+            managers::local_llm::LocalLlmDownloadProgressEvent,
             managers::transcription_jobs::TranscriptionJob,
             managers::transcription::StreamTextEvent,
             managers::transcription::StreamPhaseEvent,
@@ -1195,8 +1214,6 @@ pub fn run(cli_args: CliArgs) {
     #[cfg(target_os = "macos")]
     apply_startup_activation_policy(&mut app, headless_mode);
 
-    // `app` is only used by the macOS arm.
-    #[cfg_attr(not(target_os = "macos"), allow(unused_variables))]
     app.run(|app, event| match &event {
         #[cfg(target_os = "macos")]
         tauri::RunEvent::Reopen { .. } => {
@@ -1214,6 +1231,11 @@ pub fn run(cli_args: CliArgs) {
                 tray::recreate_tray_icon(app);
             }
             show_main_window(app);
+        }
+        tauri::RunEvent::Exit => {
+            if let Some(local_llm) = app.try_state::<Arc<LocalLlmManager>>() {
+                local_llm.shutdown();
+            }
         }
         // No transcription teardown on exit: transcribe.cpp runs only in the
         // worker process, which exits by itself as soon as this process's end
