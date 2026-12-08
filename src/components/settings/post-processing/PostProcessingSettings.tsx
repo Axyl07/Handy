@@ -470,7 +470,8 @@ PostProcessingSettingsPrompts.displayName = "PostProcessingSettingsPrompts";
 export const PostProcessingSettings: React.FC = () => {
   const { t } = useTranslation();
   const { getSetting, updateSetting, isUpdating } = useSettings();
-  const primaryHotkeyCleanup = getSetting("post_process_primary_hotkey") ?? true;
+  const primaryHotkeyCleanup =
+    getSetting("post_process_primary_hotkey") ?? true;
 
   return (
     <div className="max-w-3xl w-full mx-auto space-y-6">

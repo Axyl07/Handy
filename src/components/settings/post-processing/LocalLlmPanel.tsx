@@ -1,14 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Check,
-  Download,
-  Play,
-  Plug,
-  Square,
-  Trash2,
-  X,
-} from "lucide-react";
+import { Check, Download, Play, Plug, Square, Trash2, X } from "lucide-react";
 import {
   commands,
   events,
@@ -21,11 +13,7 @@ import {
   type ModelUnloadTimeout,
 } from "@/bindings";
 import { useSettings } from "@/hooks/useSettings";
-import {
-  Dropdown,
-  SettingContainer,
-  ToggleSwitch,
-} from "@/components/ui";
+import { Dropdown, SettingContainer, ToggleSwitch } from "@/components/ui";
 import { Alert } from "../../ui/Alert";
 import { Button } from "../../ui/Button";
 import { Input } from "../../ui/Input";
@@ -366,7 +354,9 @@ export const LocalLlmPanel: React.FC = React.memo(() => {
                 className="inline-flex items-center gap-1.5"
               >
                 <Play className="w-3.5 h-3.5" strokeWidth={1.75} />
-                <span>{t("settings.postProcessing.localLlm.actions.start")}</span>
+                <span>
+                  {t("settings.postProcessing.localLlm.actions.start")}
+                </span>
               </Button>
             )}
             {config.mode === "managed" &&
@@ -379,7 +369,9 @@ export const LocalLlmPanel: React.FC = React.memo(() => {
                   className="inline-flex items-center gap-1.5"
                 >
                   <Square className="w-3.5 h-3.5" strokeWidth={1.75} />
-                  <span>{t("settings.postProcessing.localLlm.actions.stop")}</span>
+                  <span>
+                    {t("settings.postProcessing.localLlm.actions.stop")}
+                  </span>
                 </Button>
               )}
             <Button
@@ -412,7 +404,9 @@ export const LocalLlmPanel: React.FC = React.memo(() => {
           {/* Runtime installer row */}
           <SettingContainer
             title={t("settings.postProcessing.localLlm.runtime.title")}
-            description={t("settings.postProcessing.localLlm.runtime.description")}
+            description={t(
+              "settings.postProcessing.localLlm.runtime.description",
+            )}
             descriptionMode="tooltip"
             layout="stacked"
             grouped={true}
@@ -422,7 +416,9 @@ export const LocalLlmPanel: React.FC = React.memo(() => {
                 <div className="text-xs text-ink-3 min-w-0 truncate font-mono">
                   {status?.runtime_installed
                     ? status.runtime_path
-                    : t("settings.postProcessing.localLlm.runtime.notInstalled")}
+                    : t(
+                        "settings.postProcessing.localLlm.runtime.notInstalled",
+                      )}
                 </div>
                 <div className="flex items-center gap-2">
                   <Dropdown
@@ -472,7 +468,9 @@ export const LocalLlmPanel: React.FC = React.memo(() => {
                     </Button>
                   ) : (
                     <Button
-                      variant={status?.runtime_installed ? "secondary" : "primary"}
+                      variant={
+                        status?.runtime_installed ? "secondary" : "primary"
+                      }
                       size="sm"
                       onClick={() => void handleInstallRuntime()}
                       className="inline-flex items-center gap-1.5"
@@ -480,8 +478,12 @@ export const LocalLlmPanel: React.FC = React.memo(() => {
                       <Download className="w-3.5 h-3.5" strokeWidth={1.75} />
                       <span>
                         {status?.runtime_installed
-                          ? t("settings.postProcessing.localLlm.runtime.reinstall")
-                          : t("settings.postProcessing.localLlm.runtime.install")}
+                          ? t(
+                              "settings.postProcessing.localLlm.runtime.reinstall",
+                            )
+                          : t(
+                              "settings.postProcessing.localLlm.runtime.install",
+                            )}
                       </span>
                     </Button>
                   )}
@@ -510,7 +512,9 @@ export const LocalLlmPanel: React.FC = React.memo(() => {
           {/* Curated in-app GGUF model catalog */}
           <SettingContainer
             title={t("settings.postProcessing.localLlm.models.title")}
-            description={t("settings.postProcessing.localLlm.models.description")}
+            description={t(
+              "settings.postProcessing.localLlm.models.description",
+            )}
             descriptionMode="tooltip"
             layout="stacked"
             grouped={true}
@@ -540,7 +544,9 @@ export const LocalLlmPanel: React.FC = React.memo(() => {
                           </span>
                           {model.recommended && (
                             <span className="text-xs text-ink-3">
-                              {t("settings.postProcessing.localLlm.models.recommended")}
+                              {t(
+                                "settings.postProcessing.localLlm.models.recommended",
+                              )}
                             </span>
                           )}
                         </div>
@@ -548,10 +554,13 @@ export const LocalLlmPanel: React.FC = React.memo(() => {
                           {model.description}
                         </p>
                         <div className="text-xs font-mono tabular-nums text-ink-3 pt-0.5">
-                          {t("settings.postProcessing.localLlm.models.sizeAndVram", {
-                            size: formatBytes(model.size_bytes),
-                            vram: model.vram_gb.toFixed(1),
-                          })}
+                          {t(
+                            "settings.postProcessing.localLlm.models.sizeAndVram",
+                            {
+                              size: formatBytes(model.size_bytes),
+                              vram: model.vram_gb.toFixed(1),
+                            },
+                          )}
                         </div>
                       </div>
 
@@ -582,7 +591,10 @@ export const LocalLlmPanel: React.FC = React.memo(() => {
                               className="inline-flex items-center gap-1"
                             >
                               {isSelected && (
-                                <Check className="w-3.5 h-3.5" strokeWidth={2} />
+                                <Check
+                                  className="w-3.5 h-3.5"
+                                  strokeWidth={2}
+                                />
                               )}
                               <span>
                                 {isSelected
@@ -602,7 +614,10 @@ export const LocalLlmPanel: React.FC = React.memo(() => {
                                 "settings.postProcessing.localLlm.models.delete",
                               )}
                             >
-                              <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                              <Trash2
+                                className="w-3.5 h-3.5"
+                                strokeWidth={1.75}
+                              />
                             </Button>
                           </>
                         ) : (
@@ -612,7 +627,10 @@ export const LocalLlmPanel: React.FC = React.memo(() => {
                             onClick={() => void handleDownloadModel(model.id)}
                             className="inline-flex items-center gap-1.5"
                           >
-                            <Download className="w-3.5 h-3.5" strokeWidth={1.75} />
+                            <Download
+                              className="w-3.5 h-3.5"
+                              strokeWidth={1.75}
+                            />
                             <span>
                               {t(
                                 "settings.postProcessing.localLlm.models.download",
@@ -681,7 +699,9 @@ export const LocalLlmPanel: React.FC = React.memo(() => {
           {/* Compact numeric hardware settings */}
           <SettingContainer
             title={t("settings.postProcessing.localLlm.tuning.title")}
-            description={t("settings.postProcessing.localLlm.tuning.description")}
+            description={t(
+              "settings.postProcessing.localLlm.tuning.description",
+            )}
             descriptionMode="tooltip"
             layout="stacked"
             grouped={true}

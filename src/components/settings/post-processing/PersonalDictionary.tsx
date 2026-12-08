@@ -61,7 +61,9 @@ export const PersonalDictionary: React.FC = React.memo(() => {
     <>
       <SettingContainer
         title={t("settings.postProcessing.dictionary.mappings.title")}
-        description={t("settings.postProcessing.dictionary.mappings.description")}
+        description={t(
+          "settings.postProcessing.dictionary.mappings.description",
+        )}
         descriptionMode="tooltip"
         layout="stacked"
         grouped={true}
@@ -109,7 +111,9 @@ export const PersonalDictionary: React.FC = React.memo(() => {
               className="inline-flex items-center gap-1 shrink-0"
             >
               <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
-              <span>{t("settings.postProcessing.dictionary.mappings.add")}</span>
+              <span>
+                {t("settings.postProcessing.dictionary.mappings.add")}
+              </span>
             </Button>
           </div>
 
