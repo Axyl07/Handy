@@ -187,6 +187,24 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
   );
 };
 
+const TRANSCRIPT_TAG = "<transcript>...</transcript>";
+const CONTEXT_TAG = "<context>";
+const SELECTED_TAG = "<selected_text>";
+
+const PromptTip: React.FC = () => (
+  <p className="text-xs text-ink-3">
+    <Trans
+      i18nKey="settings.postProcessing.prompts.promptTip"
+      components={{
+        code: <code />,
+        transcriptTag: <code>{TRANSCRIPT_TAG}</code>,
+        contextTag: <code>{CONTEXT_TAG}</code>,
+        selectedTag: <code>{SELECTED_TAG}</code>,
+      }}
+    />
+  </p>
+);
+
 const PostProcessingSettingsPromptsComponent: React.FC = () => {
   const { t } = useTranslation();
   const { getSetting, updateSetting, isUpdating, refreshSettings } =
@@ -359,17 +377,7 @@ const PostProcessingSettingsPromptsComponent: React.FC = () => {
                   "settings.postProcessing.prompts.promptInstructionsPlaceholder",
                 )}
               />
-              <p className="text-xs text-ink-3">
-                <Trans
-                  i18nKey="settings.postProcessing.prompts.promptTip"
-                  values={{
-                    transcriptTag: "<transcript>...</transcript>",
-                    contextTag: "<context>",
-                    selectedTag: "<selected_text>",
-                  }}
-                  components={{ code: <code /> }}
-                />
-              </p>
+              <PromptTip />
             </div>
 
             <div className="flex gap-2 pt-2">
@@ -431,17 +439,7 @@ const PostProcessingSettingsPromptsComponent: React.FC = () => {
                   "settings.postProcessing.prompts.promptInstructionsPlaceholder",
                 )}
               />
-              <p className="text-xs text-ink-3">
-                <Trans
-                  i18nKey="settings.postProcessing.prompts.promptTip"
-                  values={{
-                    transcriptTag: "<transcript>...</transcript>",
-                    contextTag: "<context>",
-                    selectedTag: "<selected_text>",
-                  }}
-                  components={{ code: <code /> }}
-                />
-              </p>
+              <PromptTip />
             </div>
 
             <div className="flex gap-2 pt-2">
