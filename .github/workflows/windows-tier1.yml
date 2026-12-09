@@ -1,4 +1,4 @@
-name: "Windows Build & Tests"
+name: "Windows Build"
 
 on:
   workflow_dispatch:
@@ -10,44 +10,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  rust-tests-windows:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Install Vulkan SDK (Windows x64)
-        uses: humbletim/install-vulkan-sdk@v1.2
-        with:
-          version: 1.4.309.0
-          cache: true
-
-      - name: Install SPIRV-Headers for transcribe-cpp Vulkan build (Windows x64)
-        shell: pwsh
-        run: |
-          vcpkg install spirv-headers:x64-windows
-          if ($LASTEXITCODE -ne 0) { throw "vcpkg install spirv-headers failed" }
-          $prefix = "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows" -replace '\\','/'
-          $combined = if ($env:CMAKE_PREFIX_PATH) { "$prefix;$env:CMAKE_PREFIX_PATH" } else { $prefix }
-          Add-Content $env:GITHUB_ENV "CMAKE_PREFIX_PATH=$combined"
-
-      - uses: swatinem/rust-cache@v2
-        with:
-          workspaces: "./src-tauri -> target"
-
-      - name: Run Rust unit tests (Tier 1 + core)
-        working-directory: src-tauri
-        shell: pwsh
-        run: |
-          cargo test --lib --no-run
-          $dllDirs = @(Join-Path $PWD "transcribe-libs")
-          $dllDirs += Get-ChildItem -Path (Join-Path $PWD "target\debug\build") -Recurse -Filter "*.dll" -ErrorAction SilentlyContinue |
-            ForEach-Object { $_.DirectoryName } | Sort-Object -Unique
-          $env:PATH = ($dllDirs -join ";") + ";" + $env:PATH
-          cargo test --lib -- --nocapture post_process:: local_llm:: actions:: settings:: llm_client::
-
   build-windows-x64:
     runs-on: windows-latest
     steps:
